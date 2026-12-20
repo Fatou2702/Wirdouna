@@ -1,0 +1,460 @@
+
+/* Palette générale de Wirdouna */
+:root {
+  --noir: #101916;
+  --vert: #075B46;
+  --dore: #D6B66D;
+  --vert-charbon: #202C27;
+  --blanc: #F5F3EB;
+  --gris: #A7B0AA;
+}
+
+/* Réinitialisation générale */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--noir);
+  color: var(--blanc);
+  font-family: 'Segoe UI', sans-serif;
+  overflow-x: hidden;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+}
+
+/* Conteneur principal */
+.dashboard {
+  min-height: 100vh;
+  background-color: var(--noir);
+  padding-bottom: 40px;
+}
+
+.dashboard-content {
+  max-width: 760px;
+  padding-top: 30px;
+  padding-bottom: 40px;
+}
+
+/* En-tête */
+.dashboard-header {
+  background-color: var(--vert-charbon);
+  border-bottom: 1px solid rgba(214, 182, 109, 0.2);
+  padding: 18px 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--blanc);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.brand-symbol {
+  color: var(--dore);
+  font-size: 23px;
+}
+
+.notification-button {
+  background: transparent;
+  border: 1px solid var(--dore);
+  color: var(--dore);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+/* Message de bienvenue */
+.greeting {
+  margin-bottom: 30px;
+}
+
+.greeting > p {
+  color: var(--dore);
+  font-size: 11px;
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+}
+
+.greeting h1 {
+  font-size: 30px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.greeting > span {
+  color: var(--gris);
+  font-size: 14px;
+}
+
+/* Cartes */
+.goal-card,
+.tasbih-card,
+.shortcut-card {
+  background-color: var(--vert-charbon);
+  border: 1px solid rgba(214, 182, 109, 0.18);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.card-label {
+  color: var(--dore);
+  font-size: 11px;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.goal-card h3,
+.tasbih-heading h3 {
+  font-size: 21px;
+  margin-bottom: 10px;
+}
+
+.goal-card > p:not(.card-label) {
+  color: var(--gris);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.goal-icon,
+.tasbih-star {
+  color: var(--dore);
+  font-size: 26px;
+}
+
+/* Raccourcis */
+.shortcuts-section {
+  margin-top: 35px;
+}
+
+.section-heading {
+  margin-bottom: 18px;
+}
+
+.section-heading h3 {
+  font-size: 19px;
+}
+
+.shortcut-card {
+  height: 145px;
+  margin-bottom: 0;
+  padding: 18px;
+}
+
+.shortcut-card > span {
+  color: var(--dore);
+  font-size: 25px;
+}
+
+.shortcut-card h4 {
+  font-size: 15px;
+  margin-top: 12px;
+}
+
+.shortcut-card p {
+  color: var(--gris);
+  font-size: 12px;
+  margin: 0;
+}
+
+/* Boutons principaux */
+.choose-section {
+  margin-top: 35px;
+  text-align: center;
+}
+
+.choose-section > p {
+  color: var(--dore);
+  font-size: 11px;
+  letter-spacing: 2px;
+  margin-bottom: 15px;
+}
+
+.choose-button,
+.counter-button {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  background-color: var(--vert);
+  color: white;
+  font-weight: 600;
+  text-align: center;
+  transition: 0.2s;
+}
+
+.choose-button:hover,
+.counter-button:hover {
+  background-color: #08785B;
+  color: white;
+}
+
+.choose-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.continue-button {
+  margin-top: 30px;
+}
+
+.back-link {
+  color: var(--dore);
+  font-size: 26px;
+  margin-right: 20px;
+}
+
+/* Bibliothèque des wirds */
+.wird-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wird-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px;
+  text-align: left;
+  background-color: var(--vert-charbon);
+  border: 1px solid rgba(214, 182, 109, 0.15);
+  border-radius: 16px;
+  color: var(--blanc);
+}
+
+.wird-card.selected {
+  border: 1px solid var(--dore);
+  background-color: #263A31;
+}
+
+.wird-symbol {
+  color: var(--dore);
+  font-size: 26px;
+}
+
+.wird-information {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 5px;
+}
+
+.wird-category {
+  color: var(--dore);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.wird-name {
+  font-weight: 600;
+}
+
+.wird-description {
+  color: var(--gris);
+  font-size: 12px;
+}
+
+.wird-arabic {
+  color: var(--dore);
+  font-size: 21px;
+  margin-top: 8px;
+}
+
+.wird-check {
+  color: var(--dore);
+  font-size: 22px;
+}
+
+/* Choix de l'objectif */
+.objective-section {
+  margin-top: 30px;
+}
+
+.objective-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.objective-option {
+  background-color: var(--vert-charbon);
+  color: var(--blanc);
+  border: 1px solid rgba(214, 182, 109, 0.2);
+  border-radius: 15px;
+  padding: 20px;
+  font-size: 23px;
+  font-weight: 600;
+}
+
+.objective-option small {
+  display: block;
+  color: var(--gris);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.objective-option.selected {
+  border-color: var(--dore);
+  color: var(--dore);
+  background-color: #263A31;
+}
+
+.custom-objective {
+  margin-top: 25px;
+}
+
+.custom-objective label {
+  display: block;
+  color: var(--gris);
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.custom-objective input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(214, 182, 109, 0.3);
+  background-color: var(--vert-charbon);
+  color: var(--blanc);
+  outline: none;
+}
+
+/* Compteur */
+.tasbih-card {
+  text-align: center;
+}
+
+.tasbih-heading {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.dhikr-name {
+  margin: 30px 0;
+}
+
+.dhikr-name h2 {
+  color: var(--dore);
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+
+.dhikr-name p {
+  color: var(--gris);
+}
+
+.counter-circle {
+  width: 220px;
+  height: 220px;
+  margin: 30px auto;
+  border-radius: 50%;
+  border: 5px solid var(--dore);
+  box-shadow: 0 0 30px rgba(214, 182, 109, 0.12);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.counter-circle strong {
+  display: block;
+  color: var(--dore);
+  font-size: 60px;
+}
+
+.counter-circle span {
+  color: var(--gris);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.goal-message {
+  color: var(--gris);
+  font-size: 13px;
+  margin: 15px 0;
+}
+
+.goal-progress {
+  height: 8px;
+  background-color: var(--noir);
+  border-radius: 20px;
+  margin: 15px 0;
+}
+
+.goal-progress .progress-bar {
+  background-color: var(--dore);
+  border-radius: 20px;
+}
+
+.counter-button {
+  margin-top: 25px;
+  font-size: 18px;
+  padding: 20px;
+}
+
+.counter-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 18px;
+}
+
+.reset-button {
+  background: transparent;
+  color: var(--dore);
+  border: 1px solid rgba(214, 182, 109, 0.4);
+  border-radius: 12px;
+  padding: 10px 18px;
+}
+
+/* Téléphones */
+@media (max-width: 576px) {
+  .dashboard-content {
+    padding-top: 25px;
+  }
+
+  .greeting h1 {
+    font-size: 25px;
+  }
+
+  .goal-card,
+  .tasbih-card {
+    padding: 20px;
+  }
+
+  .counter-circle {
+    width: 190px;
+    height: 190px;
+  }
+
+  .counter-circle strong {
+    font-size: 50px;
+  }
+}

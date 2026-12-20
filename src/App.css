@@ -1,0 +1,391 @@
+ 
+/* =================================
+   COULEURS DE WIRD OUNA
+================================= */
+:root {
+  --vert: #075b46;
+  --vert-fonce: #073e32;
+  --vert-clair: #e8f1eb;
+  --or: #d6b66d;
+  --ivoire: #f8f5ec;
+  --texte: #263b33;
+}
+
+/* =================================
+   STYLE GENERAL
+================================= */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ivoire);
+  color: var(--texte);
+  font-family: Arial, sans-serif;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* =================================
+   CONTENEUR
+================================= */
+.dashboard {
+  min-height: 100vh;
+  padding-bottom: 100px;
+}
+
+/* =================================
+   EN-TETE
+================================= */
+.dashboard-header {
+  background: white;
+  padding: 18px 0;
+  border-bottom: 1px solid #eee9dd;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--vert);
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.brand-symbol {
+  color: var(--or);
+  font-size: 27px;
+}
+
+.notification-button {
+  border: none;
+  background: var(--vert-clair);
+  color: var(--vert);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 22px;
+}
+
+/* =================================
+   CONTENU PRINCIPAL
+================================= */
+.dashboard-content {
+  max-width: 850px;
+  padding-top: 35px;
+  padding-bottom: 30px;
+}
+
+/* =================================
+   BIENVENUE
+================================= */
+.greeting {
+  margin-bottom: 28px;
+}
+
+.greeting p,
+.card-label {
+  color: var(--or);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  margin-bottom: 9px;
+}
+
+.greeting h1 {
+  color: var(--vert-fonce);
+  font-size: 29px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.greeting span {
+  color: #78847c;
+  font-size: 14px;
+}
+
+/* =================================
+   CARTE OBJECTIF
+================================= */
+.goal-card {
+  background: linear-gradient(120deg, var(--vert-fonce), var(--vert));
+  color: white;
+  padding: 28px;
+  border-radius: 22px;
+  margin-bottom: 25px;
+  box-shadow: 0 10px 25px rgba(7, 62, 50, 0.12);
+}
+
+.goal-card .card-label {
+  color: var(--or);
+}
+
+.goal-card h3,
+.tasbih-card h3 {
+  font-size: 19px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.goal-icon {
+  color: var(--or);
+  font-size: 32px;
+}
+
+.goal-numbers {
+  margin-top: 25px;
+  margin-bottom: 12px;
+}
+
+.goal-numbers strong {
+  font-size: 35px;
+}
+
+.goal-numbers span {
+  color: #d5e5dc;
+  font-size: 14px;
+}
+
+.goal-progress {
+  height: 9px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 20px;
+}
+
+.goal-progress .progress-bar {
+  background: var(--or);
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.goal-message {
+  margin: 13px 0 0;
+  color: #d5e5dc;
+  font-size: 13px;
+}
+
+/* =================================
+   CARTE COMPTEUR TASBIH
+================================= */
+.tasbih-card {
+  background: white;
+  border-radius: 22px;
+  padding: 28px;
+  text-align: center;
+  margin-bottom: 35px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.04);
+}
+
+.tasbih-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.tasbih-heading .card-label {
+  color: var(--vert);
+}
+
+.tasbih-star {
+  color: var(--or);
+  font-size: 30px;
+}
+
+.dhikr-name {
+  margin: 28px 0 20px;
+}
+
+.dhikr-name h2 {
+  color: var(--vert);
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.dhikr-name p {
+  color: #7b877f;
+  font-size: 14px;
+}
+
+/* Cercle du compteur */
+.counter-circle {
+  width: 155px;
+  height: 155px;
+  margin: 0 auto 25px;
+  border: 7px solid #e7efe8;
+  border-top-color: var(--or);
+  border-right-color: var(--vert);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.counter-circle strong {
+  display: block;
+  color: var(--vert);
+  font-size: 42px;
+}
+
+.counter-circle span {
+  display: block;
+  color: #929b94;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+/* Boutons du compteur */
+.counter-button {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: auto;
+  padding: 15px;
+  border: none;
+  border-radius: 30px;
+  background: var(--vert);
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.counter-button:hover {
+  background: var(--vert-fonce);
+}
+
+.reset-button {
+  margin-top: 15px;
+  border: none;
+  background: transparent;
+  color: #7b877f;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* =================================
+   RACCOURCIS
+================================= */
+.shortcuts-section {
+  margin-bottom: 30px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.section-heading h3 {
+  color: var(--vert-fonce);
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.section-heading span {
+  color: var(--vert);
+  font-size: 13px;
+}
+
+.shortcut-card {
+  height: 135px;
+  background: white;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 5px 18px rgba(0,0,0,0.035);
+  transition: transform 0.2s;
+}
+
+.shortcut-card:hover {
+  transform: translateY(-3px);
+}
+
+.shortcut-card span {
+  color: var(--or);
+  font-size: 25px;
+}
+
+.shortcut-card h4 {
+  color: var(--vert-fonce);
+  font-size: 15px;
+  font-weight: bold;
+  margin: 10px 0 5px;
+}
+
+.shortcut-card p {
+  color: #89938c;
+  font-size: 11px;
+  margin: 0;
+}
+
+/* =================================
+   NAVIGATION INFERIEURE
+================================= */
+.bottom-navigation {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: white;
+  border-top: 1px solid #eee9dd;
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 5px;
+  z-index: 1000;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: #89938c;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.nav-item span {
+  font-size: 21px;
+}
+
+.nav-item.active {
+  color: var(--vert);
+  font-weight: bold;
+}
+
+/* =================================
+   ADAPTATION TELEPHONE
+================================= */
+@media (max-width: 576px) {
+  .dashboard-content {
+    padding-top: 25px;
+  }
+
+  .greeting h1 {
+    font-size: 23px;
+  }
+
+  .goal-card,
+  .tasbih-card {
+    padding: 22px;
+  }
+
+  .bottom-navigation {
+    padding: 10px 2px;
+  }
+
+  .nav-item {
+    font-size: 9px;
+  }
+
+  .nav-item span {
+    font-size: 19px;
+  }
+}
