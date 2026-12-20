@@ -4,34 +4,99 @@ import Entete from '../components/Entete'
 
 const CLE_LOCALISATION = 'wirdouna-localisation'
 const CLE_RAPPELS = 'wirdouna-rappels'
+const CLE_ASR = 'wirdouna-asr'
 
 // ======================================================
-// PARAMÈTRES DE CALCUL POUR LE SÉNÉGAL
+// OUTILS POUR LES DATES ET LES FUSEAUX HORAIRES
 // ======================================================
 
-// 3 = Ligue islamique mondiale
-// 0 = Asr standard (ombre simple)
-const METHODE_CALCUL = '3'
-const METHODE_ASR = '0'
-const FUSEAU_HORAIRE = 'Africa/Dakar'
+// Obtenir la date dans le fuseau horaire d'une localisation.
+function obtenirDatePourFuseau(fuseau = 'UTC') {
+  const maintenant = new Date()
 
-// La date est calculée selon le fuseau UTC du Sénégal.
-function obtenirDateDakar() {
-  const date = new Date()
+  const morceaux = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: fuseau,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).formatToParts(maintenant)
 
-  const jour = String(date.getUTCDate()).padStart(2, '0')
-  const mois = String(date.getUTCMonth() + 1).padStart(2, '0')
-  const annee = date.getUTCFullYear()
+  const jour = morceaux.find((p) => p.type === 'day').value
+  const mois = morceaux.find((p) => p.type === 'month').value
+  const annee = morceaux.find((p) => p.type === 'year').value
 
   return `${jour}-${mois}-${annee}`
 }
 
-// Construire les paramètres communs de l'API
-function obtenirParametres() {
+// Récupérer les informations de date et d'heure dans un fuseau.
+function obtenirDateHeureFuseau(date, fuseau) {
+  const morceaux = new Intl.DateTimeFormat('en-GB', {
+    timeZone: fuseau,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date)
+
+  const valeur = (type) =>
+    Number(morceaux.find((p) => p.type === type).value)
+
+  return {
+    annee: valeur('year'),
+    mois: valeur('month'),
+    jour: valeur('day'),
+    heures: valeur('hour'),
+    minutes: valeur('minute'),
+    secondes: valeur('second'),
+  }
+}
+
+// Transformer une heure locale en date UTC.
+// Cela permet de programmer les rappels même si le navigateur
+// utilise un fuseau horaire différent de celui de la ville choisie.
+function convertirHeureLocaleEnUTC(dateLocale, fuseau) {
+  const dateCible = Date.UTC(
+    dateLocale.annee,
+    dateLocale.mois - 1,
+    dateLocale.jour,
+    dateLocale.heures,
+    dateLocale.minutes,
+    dateLocale.secondes || 0
+  )
+
+  let approximation = dateCible
+
+  for (let i = 0; i < 3; i++) {
+    const parties = obtenirDateHeureFuseau(
+      new Date(approximation),
+      fuseau
+    )
+
+    const dateObservee = Date.UTC(
+      parties.annee,
+      parties.mois - 1,
+      parties.jour,
+      parties.heures,
+      parties.minutes,
+      parties.secondes
+    )
+
+    approximation += dateCible - dateObservee
+  }
+
+  return new Date(approximation)
+}
+
+// ======================================================
+// OUTILS POUR L'API ALADHAN
+// ======================================================
+
+function obtenirParametres(asr) {
   return new URLSearchParams({
-    method: METHODE_CALCUL,
-    school: METHODE_ASR,
-    timezonestring: FUSEAU_HORAIRE,
+    school: asr,
   })
 }
 
@@ -51,6 +116,10 @@ async function recupererResultat(url) {
   return resultat.data
 }
 
+// ======================================================
+// COMPOSANT PRINCIPAL
+// ======================================================
+
 function Parametres() {
   const [localisation, setLocalisation] = useState(() => {
     try {
@@ -63,10 +132,17 @@ function Parametres() {
   })
 
   const [horaires, setHoraires] = useState(null)
+  const [informationsCalcul, setInformationsCalcul] = useState(null)
+
   const [chargement, setChargement] = useState(false)
   const [erreur, setErreur] = useState('')
   const [ville, setVille] = useState('')
-  const [pays, setPays] = useState('Sénégal')
+  const [pays, setPays] = useState('')
+
+  // Standard = 0 ; Hanafi = 1
+  const [asr, setAsr] = useState(() => {
+    return localStorage.getItem(CLE_ASR) || '0'
+  })
 
   const [rappels, setRappels] = useState(() => {
     try {
@@ -86,28 +162,96 @@ function Parametres() {
   })
 
   // ======================================================
-  // CHARGER LES HORAIRES AVEC LES COORDONNÉES GPS
+  // ENREGISTRER LE CHOIX ASR
   // ======================================================
 
-  async function chargerHoraires(latitude, longitude) {
+  function changerAsr(nouveauChoix) {
+    setAsr(nouveauChoix)
+    localStorage.setItem(CLE_ASR, nouveauChoix)
+  }
+
+  // ======================================================
+  // ENREGISTRER LES INFORMATIONS DE LOCALISATION
+  // ======================================================
+
+  function enregistrerLocalisation(nouvelleLocalisation) {
+    setLocalisation(nouvelleLocalisation)
+
+    localStorage.setItem(
+      CLE_LOCALISATION,
+      JSON.stringify(nouvelleLocalisation)
+    )
+  }
+
+  // ======================================================
+  // CHARGER LES HORAIRES PAR COORDONNÉES GPS
+  // ======================================================
+
+  async function chargerHoraires(
+    latitude,
+    longitude,
+    localisationActuelle = localisation
+  ) {
     setChargement(true)
     setErreur('')
     setHoraires(null)
 
     try {
-      const date = obtenirDateDakar()
-      const params = obtenirParametres()
+      const fuseauInitial =
+        localisationActuelle?.fuseauHoraire ||
+        Intl.DateTimeFormat().resolvedOptions().timeZone ||
+        'UTC'
+
+      let date = obtenirDatePourFuseau(fuseauInitial)
+      const params = obtenirParametres(asr)
 
       params.set('latitude', latitude)
       params.set('longitude', longitude)
 
-      const url =
+      // On ne fixe ni la méthode de calcul ni le fuseau horaire.
+      // L'API les détermine à partir des coordonnées.
+      let url =
         `https://api.aladhan.com/v1/timings/${date}?${params.toString()}`
 
-      const resultat = await recupererResultat(url)
+      let resultat = await recupererResultat(url)
+
+      const fuseauAPI =
+        resultat.meta?.timezone || fuseauInitial
+
+      // Vérifier si la date correspond bien au jour de la ville.
+      const dateLocale = obtenirDatePourFuseau(fuseauAPI)
+
+      if (dateLocale !== date) {
+        date = dateLocale
+
+        url =
+          `https://api.aladhan.com/v1/timings/${date}?${params.toString()}`
+
+        resultat = await recupererResultat(url)
+      }
+
+      const fuseauFinal =
+        resultat.meta?.timezone || fuseauAPI
 
       setHoraires(resultat.timings)
-    } catch {
+
+      setInformationsCalcul({
+        fuseauHoraire: fuseauFinal,
+        methode: resultat.meta?.method?.name || 'Méthode automatique',
+      })
+
+      // Mémoriser le fuseau horaire pour les prochains chargements.
+      const localisationMiseAJour = {
+        ...(localisationActuelle || {}),
+        latitude,
+        longitude,
+        fuseauHoraire: fuseauFinal,
+      }
+
+      enregistrerLocalisation(localisationMiseAJour)
+    } catch (error) {
+      console.error(error)
+
       setErreur(
         'Impossible de récupérer les horaires. Vérifie ta connexion.'
       )
@@ -117,7 +261,7 @@ function Parametres() {
   }
 
   // ======================================================
-  // RETROUVER LE NOM DE LA VILLE
+  // RETROUVER LA VILLE ET LE PAYS AVEC LES COORDONNÉES
   // ======================================================
 
   async function trouverVille(latitude, longitude) {
@@ -129,15 +273,27 @@ function Parametres() {
       const reponse = await fetch(url)
       const resultat = await reponse.json()
 
-      return (
-        resultat.address?.city ||
-        resultat.address?.town ||
-        resultat.address?.village ||
-        resultat.address?.municipality ||
+      const adresse = resultat.address || {}
+
+      const nomVille =
+        adresse.city ||
+        adresse.town ||
+        adresse.village ||
+        adresse.municipality ||
+        adresse.county ||
         'Position actuelle'
-      )
+
+      const nomPays = adresse.country || 'Pays inconnu'
+
+      return {
+        ville: nomVille,
+        pays: nomPays,
+      }
     } catch {
-      return 'Position actuelle'
+      return {
+        ville: 'Position actuelle',
+        pays: 'Pays inconnu',
+      }
     }
   }
 
@@ -160,26 +316,29 @@ function Parametres() {
         const latitude = position.coords.latitude
         const longitude = position.coords.longitude
 
-        const nomVille = await trouverVille(latitude, longitude)
+        const lieu = await trouverVille(latitude, longitude)
 
         const nouvelleLocalisation = {
           latitude,
           longitude,
-          ville: nomVille,
-          pays: 'Sénégal',
+          ville: lieu.ville,
+          pays: lieu.pays,
         }
 
-        setLocalisation(nouvelleLocalisation)
+        enregistrerLocalisation(nouvelleLocalisation)
 
-        localStorage.setItem(
-          CLE_LOCALISATION,
-          JSON.stringify(nouvelleLocalisation)
+        setVille(lieu.ville)
+        setPays(lieu.pays)
+
+        await chargerHoraires(
+          latitude,
+          longitude,
+          nouvelleLocalisation
         )
-
-        await chargerHoraires(latitude, longitude)
       },
       () => {
         setChargement(false)
+
         setErreur(
           'Localisation refusée ou indisponible. Tu peux saisir ta ville manuellement.'
         )
@@ -195,6 +354,70 @@ function Parametres() {
   // RECHERCHER LES HORAIRES PAR VILLE
   // ======================================================
 
+  async function chargerHorairesParVille(nomVille, nomPays) {
+    setChargement(true)
+    setErreur('')
+    setHoraires(null)
+
+    try {
+      const fuseauInitial =
+        localisation?.fuseauHoraire ||
+        Intl.DateTimeFormat().resolvedOptions().timeZone ||
+        'UTC'
+
+      let date = obtenirDatePourFuseau(fuseauInitial)
+      const params = obtenirParametres(asr)
+
+      params.set('city', nomVille)
+      params.set('country', nomPays)
+
+      let url =
+        `https://api.aladhan.com/v1/timingsByCity/${date}?${params.toString()}`
+
+      let resultat = await recupererResultat(url)
+
+      const fuseauAPI =
+        resultat.meta?.timezone || fuseauInitial
+
+      const dateLocale = obtenirDatePourFuseau(fuseauAPI)
+
+      if (dateLocale !== date) {
+        date = dateLocale
+
+        url =
+          `https://api.aladhan.com/v1/timingsByCity/${date}?${params.toString()}`
+
+        resultat = await recupererResultat(url)
+      }
+
+      const fuseauFinal =
+        resultat.meta?.timezone || fuseauAPI
+
+      const nouvelleLocalisation = {
+        ville: nomVille,
+        pays: nomPays,
+        fuseauHoraire: fuseauFinal,
+      }
+
+      enregistrerLocalisation(nouvelleLocalisation)
+
+      setHoraires(resultat.timings)
+
+      setInformationsCalcul({
+        fuseauHoraire: fuseauFinal,
+        methode: resultat.meta?.method?.name || 'Méthode automatique',
+      })
+    } catch (error) {
+      console.error(error)
+
+      setErreur(
+        'Ville introuvable. Vérifie le nom de la ville et du pays.'
+      )
+    } finally {
+      setChargement(false)
+    }
+  }
+
   async function rechercherParVille(e) {
     e.preventDefault()
 
@@ -203,42 +426,10 @@ function Parametres() {
       return
     }
 
-    setChargement(true)
-    setErreur('')
-    setHoraires(null)
-
-    try {
-      const date = obtenirDateDakar()
-      const params = obtenirParametres()
-
-      params.set('city', ville.trim())
-      params.set('country', pays.trim())
-
-      const url =
-        `https://api.aladhan.com/v1/timingsByCity/${date}?${params.toString()}`
-
-      const resultat = await recupererResultat(url)
-
-      const nouvelleLocalisation = {
-        ville: ville.trim(),
-        pays: pays.trim(),
-      }
-
-      setLocalisation(nouvelleLocalisation)
-
-      localStorage.setItem(
-        CLE_LOCALISATION,
-        JSON.stringify(nouvelleLocalisation)
-      )
-
-      setHoraires(resultat.timings)
-    } catch {
-      setErreur(
-        'Ville introuvable. Vérifie le nom de la ville et du pays.'
-      )
-    } finally {
-      setChargement(false)
-    }
+    await chargerHorairesParVille(
+      ville.trim(),
+      pays.trim()
+    )
   }
 
   // ======================================================
@@ -252,36 +443,40 @@ function Parametres() {
     ) {
       chargerHoraires(
         localisation.latitude,
-        localisation.longitude
+        localisation.longitude,
+        localisation
       )
     } else if (localisation?.ville && localisation?.pays) {
-      async function chargerParVille() {
-        setChargement(true)
-        setErreur('')
-
-        try {
-          const date = obtenirDateDakar()
-          const params = obtenirParametres()
-
-          params.set('city', localisation.ville)
-          params.set('country', localisation.pays)
-
-          const url =
-            `https://api.aladhan.com/v1/timingsByCity/${date}?${params.toString()}`
-
-          const resultat = await recupererResultat(url)
-
-          setHoraires(resultat.timings)
-        } catch {
-          setErreur('Impossible de charger les horaires.')
-        } finally {
-          setChargement(false)
-        }
-      }
-
-      chargerParVille()
+      chargerHorairesParVille(
+        localisation.ville,
+        localisation.pays
+      )
     }
   }, [])
+
+  // ======================================================
+  // RECHARGER LES HORAIRES QUAND LE CHOIX ASR CHANGE
+  // ======================================================
+
+  useEffect(() => {
+    if (!localisation) return
+
+    if (
+      localisation.latitude != null &&
+      localisation.longitude != null
+    ) {
+      chargerHoraires(
+        localisation.latitude,
+        localisation.longitude,
+        localisation
+      )
+    } else if (localisation.ville && localisation.pays) {
+      chargerHorairesParVille(
+        localisation.ville,
+        localisation.pays
+      )
+    }
+  }, [asr])
 
   // ======================================================
   // ACTIVER LES NOTIFICATIONS DU NAVIGATEUR
@@ -315,7 +510,7 @@ function Parametres() {
   }
 
   // ======================================================
-  // PROGRAMMER LES NOTIFICATIONS DE FAJR ET D'ASR
+  // PROGRAMMER LES NOTIFICATIONS DANS LE BON FUSEAU
   // ======================================================
 
   useEffect(() => {
@@ -329,6 +524,12 @@ function Parametres() {
 
     const minuteurs = []
 
+    const fuseau =
+      informationsCalcul?.fuseauHoraire ||
+      localisation?.fuseauHoraire ||
+      Intl.DateTimeFormat().resolvedOptions().timeZone ||
+      'UTC'
+
     function programmerNotification(type, heure, titre, message) {
       const correspondance = String(heure).match(/\d{1,2}:\d{2}/)
 
@@ -338,25 +539,37 @@ function Parametres() {
         .split(':')
         .map(Number)
 
-      // Dakar est en UTC+0.
-      // On utilise UTC pour éviter un décalage lié au PC.
       const maintenant = new Date()
+      const dateLocale = obtenirDateHeureFuseau(maintenant, fuseau)
 
-      const prochaineHeure = new Date(
-        Date.UTC(
-          maintenant.getUTCFullYear(),
-          maintenant.getUTCMonth(),
-          maintenant.getUTCDate(),
-          heures,
-          minutes,
-          0,
-          0
-        )
+      const prochaineHeureLocale = {
+        ...dateLocale,
+        heures,
+        minutes,
+        secondes: 0,
+      }
+
+      let prochaineHeure = convertirHeureLocaleEnUTC(
+        prochaineHeureLocale,
+        fuseau
       )
 
       if (prochaineHeure <= maintenant) {
-        prochaineHeure.setUTCDate(
-          prochaineHeure.getUTCDate() + 1
+        const lendemain = new Date(
+          Date.UTC(
+            dateLocale.annee,
+            dateLocale.mois - 1,
+            dateLocale.jour + 1
+          )
+        )
+
+        prochaineHeureLocale.annee = lendemain.getUTCFullYear()
+        prochaineHeureLocale.mois = lendemain.getUTCMonth() + 1
+        prochaineHeureLocale.jour = lendemain.getUTCDate()
+
+        prochaineHeure = convertirHeureLocaleEnUTC(
+          prochaineHeureLocale,
+          fuseau
         )
       }
 
@@ -391,54 +604,50 @@ function Parametres() {
       )
     }
 
-    // Actualiser les horaires à 00 h 01, heure de Dakar.
+    // Actualisation à 00 h 01 dans le fuseau de la localisation.
     const maintenant = new Date()
+    const dateLocale = obtenirDateHeureFuseau(maintenant, fuseau)
 
-    const prochaineActualisation = new Date(
+    const lendemain = new Date(
       Date.UTC(
-        maintenant.getUTCFullYear(),
-        maintenant.getUTCMonth(),
-        maintenant.getUTCDate() + 1,
-        0,
-        1,
-        0,
-        0
+        dateLocale.annee,
+        dateLocale.mois - 1,
+        dateLocale.jour + 1
       )
+    )
+
+    const actualisationLocale = {
+      annee: lendemain.getUTCFullYear(),
+      mois: lendemain.getUTCMonth() + 1,
+      jour: lendemain.getUTCDate(),
+      heures: 0,
+      minutes: 1,
+      secondes: 0,
+    }
+
+    const prochaineActualisation = convertirHeureLocaleEnUTC(
+      actualisationLocale,
+      fuseau
     )
 
     const delaiActualisation =
       prochaineActualisation.getTime() - maintenant.getTime()
 
     const minuteurActualisation = window.setTimeout(async () => {
-      try {
-        const date = obtenirDateDakar()
-        const params = obtenirParametres()
-
-        let url
-
-        if (
-          localisation?.latitude != null &&
-          localisation?.longitude != null
-        ) {
-          params.set('latitude', localisation.latitude)
-          params.set('longitude', localisation.longitude)
-
-          url =
-            `https://api.aladhan.com/v1/timings/${date}?${params.toString()}`
-        } else if (localisation?.ville && localisation?.pays) {
-          params.set('city', localisation.ville)
-          params.set('country', localisation.pays)
-
-          url =
-            `https://api.aladhan.com/v1/timingsByCity/${date}?${params.toString()}`
-        }
-
-        if (url) {
-          const resultat = await recupererResultat(url)
-          setHoraires(resultat.timings)
-        }
-      } catch {
-        console.error('Actualisation des horaires impossible.')
+      if (
+        localisation?.latitude != null &&
+        localisation?.longitude != null
+      ) {
+        await chargerHoraires(
+          localisation.latitude,
+          localisation.longitude,
+          localisation
+        )
+      } else if (localisation?.ville && localisation?.pays) {
+        await chargerHorairesParVille(
+          localisation.ville,
+          localisation.pays
+        )
       }
     }, delaiActualisation)
 
@@ -449,7 +658,13 @@ function Parametres() {
         window.clearTimeout(minuteur)
       })
     }
-  }, [horaires, rappels, permission, localisation])
+  }, [
+    horaires,
+    rappels,
+    permission,
+    localisation,
+    informationsCalcul,
+  ])
 
   // ======================================================
   // ACTIVER OU DÉSACTIVER UN RAPPEL
@@ -498,14 +713,16 @@ function Parametres() {
           Personnalise ton expérience sur Wirdouna.
         </p>
 
+        {/* LOCALISATION ET HORAIRES */}
+
         <div style={styles.card}>
           <h2 style={styles.cardTitle}>
             Localisation et horaires
           </h2>
 
           <p style={styles.description}>
-            Wirdouna utilise ta localisation pour calculer les heures
-            de Fajr et d'Asr.
+            Wirdouna adapte les horaires de prière à ta localisation,
+            partout dans le monde.
           </p>
 
           {localisation && (
@@ -515,6 +732,12 @@ function Parametres() {
               <p style={styles.locationText}>
                 {localisation.ville}, {localisation.pays}
               </p>
+
+              {informationsCalcul?.fuseauHoraire && (
+                <p style={styles.smallText}>
+                  Fuseau horaire : {informationsCalcul.fuseauHoraire}
+                </p>
+              )}
             </div>
           )}
 
@@ -588,19 +811,71 @@ function Parametres() {
               </div>
 
               <p style={styles.note}>
-                Calcul : Ligue islamique mondiale (Fajr 18°,
-                Isha 17°). Asr standard, ombre simple.
-                Fuseau horaire : Dakar (UTC+0).
+                Méthode de calcul :{' '}
+                {informationsCalcul?.methode || 'Automatique selon la localisation'}.
               </p>
 
               <p style={styles.note}>
-                Les horaires peuvent présenter quelques minutes
-                de différence avec le calendrier du CERFI ou
-                celui de ta mosquée locale.
+                Fuseau horaire :{' '}
+                {informationsCalcul?.fuseauHoraire || 'Déterminé par la localisation'}.
+              </p>
+
+              <p style={styles.note}>
+                Les horaires calculés peuvent différer de quelques
+                minutes de ceux de ta mosquée ou de l'autorité
+                religieuse locale. En cas de différence, vérifie
+                le calendrier de référence de ta région.
               </p>
             </div>
           )}
         </div>
+
+        {/* RÉGLAGE ASR */}
+
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>
+            Réglage de la prière d'Asr
+          </h2>
+
+          <p style={styles.description}>
+            Choisis la méthode de calcul d'Asr que tu souhaites
+            utiliser. Ce réglage modifie l'heure d'Asr affichée
+            et utilisée pour le rappel du soir.
+          </p>
+
+          <div style={styles.choiceContainer}>
+            <button
+              type="button"
+              onClick={() => changerAsr('0')}
+              style={styles.choiceButton(asr === '0')}
+            >
+              <strong>Standard</strong>
+              <span>Ombre simple (facteur 1)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => changerAsr('1')}
+              style={styles.choiceButton(asr === '1')}
+            >
+              <strong>Hanafi</strong>
+              <span>Double ombre (facteur 2)</span>
+            </button>
+          </div>
+
+          <p style={styles.note}>
+            Ton choix est enregistré automatiquement sur cet appareil.
+          </p>
+
+          {horaires && (
+            <p style={styles.success}>
+              Réglage actuel : {asr === '1' ? 'Hanafi' : 'Standard'}.
+              Heure d'Asr : {horaires.Asr}
+            </p>
+          )}
+        </div>
+
+        {/* NOTIFICATIONS */}
 
         <div style={styles.card}>
           <h2 style={styles.cardTitle}>
@@ -679,8 +954,12 @@ function Parametres() {
           <p style={styles.note}>
             Pour cette première version, Wirdouna doit rester
             ouvert dans le navigateur pour programmer les rappels.
+            Les notifications ne sont pas encore garanties lorsque
+            le navigateur est fermé.
           </p>
         </div>
+
+        {/* AUTRES PRÉFÉRENCES */}
 
         <div style={styles.card}>
           <h2 style={styles.cardTitle}>Préférences</h2>
@@ -698,6 +977,10 @@ function Parametres() {
     </main>
   )
 }
+
+// ======================================================
+// STYLES
+// ======================================================
 
 const styles = {
   page: {
@@ -831,6 +1114,26 @@ const styles = {
     color: '#F2E8D0',
   },
 
+  choiceContainer: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '12px',
+    marginTop: '20px',
+  },
+
+  choiceButton: (actif) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    padding: '16px 10px',
+    background: actif ? '#D6B66D' : '#0B1712',
+    color: actif ? '#0B1712' : '#F2E8D0',
+    border: '1px solid #D6B66D',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    textAlign: 'center',
+  }),
+
   permissionBox: {
     background: '#0B1712',
     padding: '16px',
@@ -847,6 +1150,7 @@ const styles = {
   success: {
     color: '#9CD6A8',
     fontSize: '13px',
+    lineHeight: '1.6',
   },
 
   note: {

@@ -378,7 +378,7 @@ function Compteur() {
                 {wird.description && (
                   <p
                     style={{
-                      color: '#D8DED9',
+                      color: '#afdcb6',
                       fontSize: '15px',
                       lineHeight: '1.9',
                       marginBottom: '0'
@@ -395,7 +395,7 @@ function Compteur() {
                   <p
                     style={{
                       textAlign: 'left',
-                      color: '#F1F1E9',
+                      color: '#101001',
                       lineHeight: '1.8',
                       marginTop: '20px'
                     }}
