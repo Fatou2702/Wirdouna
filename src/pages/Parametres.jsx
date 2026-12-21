@@ -1,6 +1,9 @@
 
 import { useEffect, useState } from 'react'
 import Entete from '../components/Entete'
+import {
+  activerNotifications as activerNotificationsFirebase
+} from '../notifications'
 
 const CLE_LOCALISATION = 'wirdouna-localisation'
 const CLE_RAPPELS = 'wirdouna-rappels'
@@ -26,68 +29,6 @@ function obtenirDatePourFuseau(fuseau = 'UTC') {
   const annee = morceaux.find((p) => p.type === 'year').value
 
   return `${jour}-${mois}-${annee}`
-}
-
-// Récupérer les informations de date et d'heure dans un fuseau.
-function obtenirDateHeureFuseau(date, fuseau) {
-  const morceaux = new Intl.DateTimeFormat('en-GB', {
-    timeZone: fuseau,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date)
-
-  const valeur = (type) =>
-    Number(morceaux.find((p) => p.type === type).value)
-
-  return {
-    annee: valeur('year'),
-    mois: valeur('month'),
-    jour: valeur('day'),
-    heures: valeur('hour'),
-    minutes: valeur('minute'),
-    secondes: valeur('second'),
-  }
-}
-
-// Transformer une heure locale en date UTC.
-// Cela permet de programmer les rappels même si le navigateur
-// utilise un fuseau horaire différent de celui de la ville choisie.
-function convertirHeureLocaleEnUTC(dateLocale, fuseau) {
-  const dateCible = Date.UTC(
-    dateLocale.annee,
-    dateLocale.mois - 1,
-    dateLocale.jour,
-    dateLocale.heures,
-    dateLocale.minutes,
-    dateLocale.secondes || 0
-  )
-
-  let approximation = dateCible
-
-  for (let i = 0; i < 3; i++) {
-    const parties = obtenirDateHeureFuseau(
-      new Date(approximation),
-      fuseau
-    )
-
-    const dateObservee = Date.UTC(
-      parties.annee,
-      parties.mois - 1,
-      parties.jour,
-      parties.heures,
-      parties.minutes,
-      parties.secondes
-    )
-
-    approximation += dateCible - dateObservee
-  }
-
-  return new Date(approximation)
 }
 
 // ======================================================
@@ -155,11 +96,16 @@ function Parametres() {
     }
   })
 
+  // État de l'autorisation du navigateur.
   const [permission, setPermission] = useState(() => {
     return 'Notification' in window
       ? Notification.permission
       : 'indisponible'
   })
+
+  // Informations affichées après l'activation Firebase.
+  const [messageNotification, setMessageNotification] = useState('')
+  const [activationEnCours, setActivationEnCours] = useState(false)
 
   // ======================================================
   // ENREGISTRER LE CHOIX ASR
@@ -208,8 +154,7 @@ function Parametres() {
       params.set('latitude', latitude)
       params.set('longitude', longitude)
 
-      // On ne fixe ni la méthode de calcul ni le fuseau horaire.
-      // L'API les détermine à partir des coordonnées.
+      // L'API détermine la méthode et le fuseau horaire.
       let url =
         `https://api.aladhan.com/v1/timings/${date}?${params.toString()}`
 
@@ -218,7 +163,7 @@ function Parametres() {
       const fuseauAPI =
         resultat.meta?.timezone || fuseauInitial
 
-      // Vérifier si la date correspond bien au jour de la ville.
+      // Vérifier si la date correspond au jour de la ville.
       const dateLocale = obtenirDatePourFuseau(fuseauAPI)
 
       if (dateLocale !== date) {
@@ -240,7 +185,7 @@ function Parametres() {
         methode: resultat.meta?.method?.name || 'Méthode automatique',
       })
 
-      // Mémoriser le fuseau horaire pour les prochains chargements.
+      // Mémoriser le fuseau horaire.
       const localisationMiseAJour = {
         ...(localisationActuelle || {}),
         latitude,
@@ -479,192 +424,58 @@ function Parametres() {
   }, [asr])
 
   // ======================================================
-  // ACTIVER LES NOTIFICATIONS DU NAVIGATEUR
+  // ACTIVER LES NOTIFICATIONS FIREBASE
   // ======================================================
 
   async function activerNotifications() {
-    if (!('Notification' in window)) {
-      setErreur(
-        'Ton navigateur ne prend pas en charge les notifications.'
-      )
-      return
-    }
+    setErreur('')
+    setMessageNotification('')
+    setActivationEnCours(true)
 
     try {
-      const resultat = await Notification.requestPermission()
+      const resultat = await activerNotificationsFirebase()
 
-      setPermission(resultat)
+      setMessageNotification(resultat.message)
 
-      if (resultat === 'granted') {
-        new Notification('Wirdouna 🌙', {
-          body: 'Les notifications sont activées. Tu recevras tes rappels des Askar.',
-        })
-      } else {
-        setErreur(
-          'Les notifications ne sont pas autorisées. Vérifie les paramètres de ton navigateur.'
-        )
+      if (resultat.success) {
+        setPermission('granted')
+      } else if (
+        'Notification' in window &&
+        Notification.permission === 'denied'
+      ) {
+        setPermission('denied')
       }
-    } catch {
-      setErreur('Impossible d’activer les notifications.')
+    } catch (error) {
+      console.error(
+        'Erreur pendant l’activation des notifications :',
+        error
+      )
+
+      setMessageNotification(
+        'Une erreur est survenue pendant l’activation des notifications.'
+      )
+    } finally {
+      setActivationEnCours(false)
     }
   }
 
   // ======================================================
-  // PROGRAMMER LES NOTIFICATIONS DANS LE BON FUSEAU
+  // ACTUALISER L'ÉTAT DE L'AUTORISATION
   // ======================================================
 
   useEffect(() => {
-    if (
-      !horaires ||
-      permission !== 'granted' ||
-      (!rappels.matin && !rappels.soir)
-    ) {
-      return
-    }
-
-    const minuteurs = []
-
-    const fuseau =
-      informationsCalcul?.fuseauHoraire ||
-      localisation?.fuseauHoraire ||
-      Intl.DateTimeFormat().resolvedOptions().timeZone ||
-      'UTC'
-
-    function programmerNotification(type, heure, titre, message) {
-      const correspondance = String(heure).match(/\d{1,2}:\d{2}/)
-
-      if (!correspondance) return
-
-      const [heures, minutes] = correspondance[0]
-        .split(':')
-        .map(Number)
-
-      const maintenant = new Date()
-      const dateLocale = obtenirDateHeureFuseau(maintenant, fuseau)
-
-      const prochaineHeureLocale = {
-        ...dateLocale,
-        heures,
-        minutes,
-        secondes: 0,
+    function verifierPermission() {
+      if ('Notification' in window) {
+        setPermission(Notification.permission)
       }
-
-      let prochaineHeure = convertirHeureLocaleEnUTC(
-        prochaineHeureLocale,
-        fuseau
-      )
-
-      if (prochaineHeure <= maintenant) {
-        const lendemain = new Date(
-          Date.UTC(
-            dateLocale.annee,
-            dateLocale.mois - 1,
-            dateLocale.jour + 1
-          )
-        )
-
-        prochaineHeureLocale.annee = lendemain.getUTCFullYear()
-        prochaineHeureLocale.mois = lendemain.getUTCMonth() + 1
-        prochaineHeureLocale.jour = lendemain.getUTCDate()
-
-        prochaineHeure = convertirHeureLocaleEnUTC(
-          prochaineHeureLocale,
-          fuseau
-        )
-      }
-
-      const delai =
-        prochaineHeure.getTime() - maintenant.getTime()
-
-      const minuteur = window.setTimeout(() => {
-        new Notification(titre, {
-          body: message,
-          tag: `wirdouna-${type}-${prochaineHeure.toISOString().slice(0, 10)}`,
-        })
-      }, delai)
-
-      minuteurs.push(minuteur)
     }
 
-    if (rappels.matin) {
-      programmerNotification(
-        'matin',
-        horaires.Fajr,
-        'Wirdouna – Askar du matin',
-        'C’est le moment de commencer tes invocations du matin. Qu’Allah accepte ton rappel.'
-      )
-    }
-
-    if (rappels.soir) {
-      programmerNotification(
-        'soir',
-        horaires.Asr,
-        'Wirdouna – Askar du soir',
-        'C’est le moment de tes invocations du soir. Prends un instant pour ton rappel.'
-      )
-    }
-
-    // Actualisation à 00 h 01 dans le fuseau de la localisation.
-    const maintenant = new Date()
-    const dateLocale = obtenirDateHeureFuseau(maintenant, fuseau)
-
-    const lendemain = new Date(
-      Date.UTC(
-        dateLocale.annee,
-        dateLocale.mois - 1,
-        dateLocale.jour + 1
-      )
-    )
-
-    const actualisationLocale = {
-      annee: lendemain.getUTCFullYear(),
-      mois: lendemain.getUTCMonth() + 1,
-      jour: lendemain.getUTCDate(),
-      heures: 0,
-      minutes: 1,
-      secondes: 0,
-    }
-
-    const prochaineActualisation = convertirHeureLocaleEnUTC(
-      actualisationLocale,
-      fuseau
-    )
-
-    const delaiActualisation =
-      prochaineActualisation.getTime() - maintenant.getTime()
-
-    const minuteurActualisation = window.setTimeout(async () => {
-      if (
-        localisation?.latitude != null &&
-        localisation?.longitude != null
-      ) {
-        await chargerHoraires(
-          localisation.latitude,
-          localisation.longitude,
-          localisation
-        )
-      } else if (localisation?.ville && localisation?.pays) {
-        await chargerHorairesParVille(
-          localisation.ville,
-          localisation.pays
-        )
-      }
-    }, delaiActualisation)
-
-    minuteurs.push(minuteurActualisation)
+    window.addEventListener('focus', verifierPermission)
 
     return () => {
-      minuteurs.forEach((minuteur) => {
-        window.clearTimeout(minuteur)
-      })
+      window.removeEventListener('focus', verifierPermission)
     }
-  }, [
-    horaires,
-    rappels,
-    permission,
-    localisation,
-    informationsCalcul,
-  ])
+  }, [])
 
   // ======================================================
   // ACTIVER OU DÉSACTIVER UN RAPPEL
@@ -875,7 +686,7 @@ function Parametres() {
           )}
         </div>
 
-        {/* NOTIFICATIONS */}
+        {/* NOTIFICATIONS FIREBASE */}
 
         <div style={styles.card}>
           <h2 style={styles.cardTitle}>
@@ -883,8 +694,8 @@ function Parametres() {
           </h2>
 
           <p style={styles.description}>
-            Autorise les notifications pour recevoir les rappels
-            de Wirdouna.
+            Active les notifications pour préparer la réception
+            de tes rappels spirituels sur cet appareil.
           </p>
 
           <div style={styles.permissionBox}>
@@ -892,7 +703,7 @@ function Parametres() {
 
             <p style={styles.permissionText}>
               {permission === 'granted'
-                ? 'Notifications autorisées'
+                ? 'Autorisation accordée par le navigateur'
                 : permission === 'denied'
                   ? 'Notifications bloquées dans le navigateur'
                   : permission === 'indisponible'
@@ -900,19 +711,33 @@ function Parametres() {
                     : 'Autorisation non encore accordée'}
             </p>
 
-            {permission !== 'granted' && (
+            {permission !== 'indisponible' && (
               <button
                 type="button"
-                style={styles.mainButton}
+                style={{
+                  ...styles.mainButton,
+                  opacity: activationEnCours ? 0.6 : 1,
+                }}
                 onClick={activerNotifications}
+                disabled={activationEnCours}
               >
-                Autoriser les notifications
+                {activationEnCours
+                  ? 'Activation en cours...'
+                  : permission === 'granted'
+                    ? 'Configurer cet appareil'
+                    : 'Autoriser les notifications'}
               </button>
+            )}
+
+            {messageNotification && (
+              <p style={styles.notificationMessage}>
+                {messageNotification}
+              </p>
             )}
 
             {permission === 'granted' && (
               <p style={styles.success}>
-                ✓ Les notifications sont autorisées.
+                ✓ Autorisation des notifications accordée.
               </p>
             )}
           </div>
@@ -921,7 +746,7 @@ function Parametres() {
             <div>
               <strong>Askar du matin</strong>
               <p style={styles.smallText}>
-                Notification à l'heure de Fajr
+                Préférence : rappel à l'heure de Fajr
               </p>
             </div>
 
@@ -938,7 +763,7 @@ function Parametres() {
             <div>
               <strong>Askar du soir</strong>
               <p style={styles.smallText}>
-                Notification à l'heure d'Asr
+                Préférence : rappel à l'heure d'Asr
               </p>
             </div>
 
@@ -952,10 +777,16 @@ function Parametres() {
           </div>
 
           <p style={styles.note}>
-            Pour cette première version, Wirdouna doit rester
-            ouvert dans le navigateur pour programmer les rappels.
-            Les notifications ne sont pas encore garanties lorsque
-            le navigateur est fermé.
+            Ces deux choix sont enregistrés sur cet appareil.
+            La programmation des rappels par un serveur sera
+            configurée dans une prochaine étape. Les rappels
+            lorsque l'application est fermée ne sont donc pas
+            encore opérationnels.
+          </p>
+
+          <p style={styles.note}>
+            L'activation des notifications ne crée aucun compte
+            utilisateur et ne demande aucun mot de passe.
           </p>
         </div>
 
@@ -1145,6 +976,13 @@ const styles = {
   permissionText: {
     color: '#F2E8D0',
     fontSize: '13px',
+  },
+
+  notificationMessage: {
+    color: '#D6B66D',
+    fontSize: '13px',
+    lineHeight: '1.6',
+    marginTop: '15px',
   },
 
   success: {
