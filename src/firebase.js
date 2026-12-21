@@ -1,8 +1,24 @@
 
 import { initializeApp, getApps, getApp } from 'firebase/app'
-import { getMessaging, isSupported } from 'firebase/messaging'
 
-// Configuration Firebase récupérée depuis le fichier .env
+import {
+  getMessaging,
+  isSupported
+} from 'firebase/messaging'
+
+import {
+  getAuth,
+  signInAnonymously
+} from 'firebase/auth'
+
+import {
+  getFirestore
+} from 'firebase/firestore'
+
+// ======================================================
+// 1. CONFIGURATION FIREBASE
+// ======================================================
+
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -12,12 +28,47 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID
 }
 
-// Initialisation de Firebase
+// ======================================================
+// 2. INITIALISATION DE FIREBASE
+// ======================================================
+
 const app = getApps().length === 0
   ? initializeApp(firebaseConfig)
   : getApp()
 
-// Vérification de la compatibilité avec les notifications Push
+// ======================================================
+// 3. AUTHENTIFICATION ANONYME
+// ======================================================
+
+export const auth = getAuth(app)
+
+// Connexion anonyme de chaque installation
+export async function assurerConnexionAnonyme() {
+  try {
+    if (auth.currentUser) {
+      return auth.currentUser
+    }
+
+    const resultat = await signInAnonymously(auth)
+
+    return resultat.user
+
+  } catch (erreur) {
+    console.error('Erreur de connexion anonyme :', erreur)
+    throw erreur
+  }
+}
+
+// ======================================================
+// 4. CONNEXION À FIRESTORE
+// ======================================================
+
+export const db = getFirestore(app)
+
+// ======================================================
+// 5. FIREBASE CLOUD MESSAGING
+// ======================================================
+
 export const messagingPromise = isSupported().then((supported) => {
   if (supported) {
     return getMessaging(app)

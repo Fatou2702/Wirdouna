@@ -1,6 +1,17 @@
 
 import { getToken } from 'firebase/messaging'
-import { messagingPromise } from './firebase'
+
+import {
+  messagingPromise,
+  assurerConnexionAnonyme,
+  db
+} from './firebase'
+
+import {
+  doc,
+  setDoc,
+  serverTimestamp
+} from 'firebase/firestore'
 
 // ======================================================
 // ACTIVATION DES NOTIFICATIONS WIRDOUNA
@@ -8,7 +19,8 @@ import { messagingPromise } from './firebase'
 
 export async function activerNotifications() {
   try {
-    // 1. Vérifier si le navigateur accepte les notifications
+
+    // 1. Vérifier la compatibilité du navigateur
     if (!('Notification' in window)) {
       return {
         success: false,
@@ -16,7 +28,6 @@ export async function activerNotifications() {
       }
     }
 
-    // 2. Vérifier si les Service Workers sont disponibles
     if (!('serviceWorker' in navigator)) {
       return {
         success: false,
@@ -24,7 +35,7 @@ export async function activerNotifications() {
       }
     }
 
-    // 3. Vérifier la clé VAPID
+    // 2. Vérifier la clé VAPID
     const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY
 
     if (!vapidKey) {
@@ -34,8 +45,12 @@ export async function activerNotifications() {
       }
     }
 
-    // 4. Demander l'autorisation à l'utilisateur
-    const permission = await Notification.requestPermission()
+    // 3. Demander l'autorisation
+    let permission = Notification.permission
+
+    if (permission !== 'granted') {
+      permission = await Notification.requestPermission()
+    }
 
     if (permission !== 'granted') {
       return {
@@ -44,7 +59,10 @@ export async function activerNotifications() {
       }
     }
 
-    // 5. Récupérer le service Firebase Messaging
+    // 4. Se connecter anonymement à Firebase
+    const utilisateur = await assurerConnexionAnonyme()
+
+    // 5. Récupérer Firebase Messaging
     const messaging = await messagingPromise
 
     if (!messaging) {
@@ -54,10 +72,10 @@ export async function activerNotifications() {
       }
     }
 
-    // 6. Récupérer le Service Worker actif
+    // 6. Récupérer le Service Worker
     const inscription = await navigator.serviceWorker.ready
 
-    // 7. Récupérer le jeton unique de cet appareil
+    // 7. Récupérer le jeton unique de l'appareil
     const token = await getToken(messaging, {
       vapidKey,
       serviceWorkerRegistration: inscription
@@ -70,19 +88,32 @@ export async function activerNotifications() {
       }
     }
 
-    // 8. Retourner le résultat
+    // 8. Enregistrer l'appareil dans Firestore
+    await setDoc(
+      doc(db, 'devices', utilisateur.uid),
+      {
+        token: token,
+        plateforme: 'web',
+        notificationsAutorisees: true,
+        derniereMiseAJour: serverTimestamp()
+      },
+      { merge: true }
+    )
+
+    // 9. Confirmer l'activation
     return {
       success: true,
-      message: 'Les notifications sont activées sur cet appareil.',
-      token
+      message: 'Les notifications sont activées et cet appareil est enregistré.'
     }
 
   } catch (erreur) {
+
     console.error('Erreur notifications Wirdouna :', erreur)
 
     return {
       success: false,
-      message: 'Une erreur est survenue pendant l’activation des notifications.'
+      message: erreur.message ||
+        'Une erreur est survenue pendant l’activation des notifications.'
     }
   }
 }
