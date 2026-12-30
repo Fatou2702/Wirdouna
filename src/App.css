@@ -1,391 +1,543 @@
- 
-/* =================================
-   COULEURS DE WIRD OUNA
-================================= */
-:root {
-  --vert: #075b46;
-  --vert-fonce: #073e32;
-  --vert-clair: #e8f1eb;
-  --or: #d6b66d;
-  --ivoire: #f8f5ec;
-  --texte: #263b33;
-}
 
-/* =================================
-   STYLE GENERAL
-================================= */
+/* ==========================================
+   POLICE ARABE
+========================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Amiri+Quran:wght@400&display=swap');
+
+
+/* ==========================================
+   BASE DE L'APPLICATION
+========================================== */
+
 * {
   box-sizing: border-box;
 }
 
+html {
+  min-height: 100%;
+  background: #03140D;
+}
+
 body {
-  margin: 0;
-  background: var(--ivoire);
-  color: var(--texte);
-  font-family: Arial, sans-serif;
-}
-
-button {
-  font-family: inherit;
-}
-
-/* =================================
-   CONTENEUR
-================================= */
-.dashboard {
   min-height: 100vh;
-  padding-bottom: 100px;
-}
-
-/* =================================
-   EN-TETE
-================================= */
-.dashboard-header {
-  background: white;
-  padding: 18px 0;
-  border-bottom: 1px solid #eee9dd;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--vert);
-  font-size: 22px;
-  font-weight: bold;
-}
-
-.brand-symbol {
-  color: var(--or);
-  font-size: 27px;
-}
-
-.notification-button {
-  border: none;
-  background: var(--vert-clair);
-  color: var(--vert);
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  font-size: 22px;
-}
-
-/* =================================
-   CONTENU PRINCIPAL
-================================= */
-.dashboard-content {
-  max-width: 850px;
-  padding-top: 35px;
-  padding-bottom: 30px;
-}
-
-/* =================================
-   BIENVENUE
-================================= */
-.greeting {
-  margin-bottom: 28px;
-}
-
-.greeting p,
-.card-label {
-  color: var(--or);
-  font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 1.5px;
-  margin-bottom: 9px;
-}
-
-.greeting h1 {
-  color: var(--vert-fonce);
-  font-size: 29px;
-  font-weight: bold;
-  margin-bottom: 8px;
-}
-
-.greeting span {
-  color: #78847c;
-  font-size: 14px;
-}
-
-/* =================================
-   CARTE OBJECTIF
-================================= */
-.goal-card {
-  background: linear-gradient(120deg, var(--vert-fonce), var(--vert));
-  color: white;
-  padding: 28px;
-  border-radius: 22px;
-  margin-bottom: 25px;
-  box-shadow: 0 10px 25px rgba(7, 62, 50, 0.12);
-}
-
-.goal-card .card-label {
-  color: var(--or);
-}
-
-.goal-card h3,
-.tasbih-card h3 {
-  font-size: 19px;
-  font-weight: bold;
   margin: 0;
+  color: #F0E7D2;
+  background: #03140D;
+  font-family: Georgia, serif;
 }
 
-.goal-icon {
-  color: var(--or);
-  font-size: 32px;
-}
-
-.goal-numbers {
-  margin-top: 25px;
-  margin-bottom: 12px;
-}
-
-.goal-numbers strong {
-  font-size: 35px;
-}
-
-.goal-numbers span {
-  color: #d5e5dc;
-  font-size: 14px;
-}
-
-.goal-progress {
-  height: 9px;
-  background: rgba(255,255,255,0.2);
-  border-radius: 20px;
-}
-
-.goal-progress .progress-bar {
-  background: var(--or);
-  border-radius: 20px;
-  transition: width 0.3s ease;
-}
-
-.goal-message {
-  margin: 13px 0 0;
-  color: #d5e5dc;
-  font-size: 13px;
-}
-
-/* =================================
-   CARTE COMPTEUR TASBIH
-================================= */
-.tasbih-card {
-  background: white;
-  border-radius: 22px;
-  padding: 28px;
-  text-align: center;
-  margin-bottom: 35px;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.04);
-}
-
-.tasbih-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-}
-
-.tasbih-heading .card-label {
-  color: var(--vert);
-}
-
-.tasbih-star {
-  color: var(--or);
-  font-size: 30px;
-}
-
-.dhikr-name {
-  margin: 28px 0 20px;
-}
-
-.dhikr-name h2 {
-  color: var(--vert);
-  font-size: 32px;
-  margin-bottom: 8px;
-}
-
-.dhikr-name p {
-  color: #7b877f;
-  font-size: 14px;
-}
-
-/* Cercle du compteur */
-.counter-circle {
-  width: 155px;
-  height: 155px;
-  margin: 0 auto 25px;
-  border: 7px solid #e7efe8;
-  border-top-color: var(--or);
-  border-right-color: var(--vert);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.counter-circle strong {
-  display: block;
-  color: var(--vert);
-  font-size: 42px;
-}
-
-.counter-circle span {
-  display: block;
-  color: #929b94;
-  font-size: 10px;
-  letter-spacing: 1px;
-}
-
-/* Boutons du compteur */
-.counter-button {
-  display: block;
-  width: 100%;
-  max-width: 280px;
-  margin: auto;
-  padding: 15px;
-  border: none;
-  border-radius: 30px;
-  background: var(--vert);
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-.counter-button:hover {
-  background: var(--vert-fonce);
-}
-
-.reset-button {
-  margin-top: 15px;
-  border: none;
+#root {
+  min-height: 100vh;
+  position: relative;
+  isolation: isolate;
   background: transparent;
-  color: #7b877f;
-  font-size: 13px;
-  cursor: pointer;
 }
 
-/* =================================
-   RACCOURCIS
-================================= */
-.shortcuts-section {
-  margin-bottom: 30px;
+/* Les pages sont placées au-dessus du décor. */
+.app-pages {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  background: transparent;
 }
 
-.section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 18px;
-}
 
-.section-heading h3 {
-  color: var(--vert-fonce);
-  font-size: 20px;
-  font-weight: bold;
-}
+/* ==========================================
+   FOND LUMINEUX PERMANENT WIRDOUNA
+========================================== */
 
-.section-heading span {
-  color: var(--vert);
-  font-size: 13px;
-}
-
-.shortcut-card {
-  height: 135px;
-  background: white;
-  border-radius: 18px;
-  padding: 18px;
-  box-shadow: 0 5px 18px rgba(0,0,0,0.035);
-  transition: transform 0.2s;
-}
-
-.shortcut-card:hover {
-  transform: translateY(-3px);
-}
-
-.shortcut-card span {
-  color: var(--or);
-  font-size: 25px;
-}
-
-.shortcut-card h4 {
-  color: var(--vert-fonce);
-  font-size: 15px;
-  font-weight: bold;
-  margin: 10px 0 5px;
-}
-
-.shortcut-card p {
-  color: #89938c;
-  font-size: 11px;
-  margin: 0;
-}
-
-/* =================================
-   NAVIGATION INFERIEURE
-================================= */
-.bottom-navigation {
+.fond-wirdouna {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  background: white;
-  border-top: 1px solid #eee9dd;
-  display: flex;
-  justify-content: space-around;
-  padding: 12px 5px;
-  z-index: 1000;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      rgba(10, 65, 38, 0.38),
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      #03150D 0%,
+      #052719 45%,
+      #03160E 100%
+    );
 }
 
-.nav-item {
+
+/* ==========================================
+   AURORES VERTES DU HAUT
+========================================== */
+
+.fond-aurore {
+  position: absolute;
+  top: -180px;
+  left: -25%;
+  width: 150%;
+  height: 430px;
+  border-radius: 50%;
+  filter: blur(45px);
+  transform-origin: center;
+}
+
+.fond-aurore-une {
+  background:
+    radial-gradient(
+      ellipse,
+      rgba(23, 117, 66, 0.46),
+      rgba(10, 71, 42, 0.20) 45%,
+      transparent 72%
+    );
+  transform: rotate(-12deg);
+  animation: auroreRespire 9s ease-in-out infinite alternate;
+}
+
+.fond-aurore-deux {
+  top: -115px;
+  left: 10%;
+  width: 110%;
+  height: 320px;
+  background:
+    radial-gradient(
+      ellipse,
+      rgba(28, 132, 73, 0.25),
+      transparent 68%
+    );
+  transform: rotate(14deg);
+  animation: auroreRespire 12s ease-in-out infinite alternate-reverse;
+}
+
+.fond-aurore-trois {
+  top: 65px;
+  left: -45%;
+  width: 130%;
+  height: 180px;
+  background:
+    radial-gradient(
+      ellipse,
+      rgba(190, 150, 54, 0.09),
+      transparent 70%
+    );
+  filter: blur(35px);
+}
+
+@keyframes auroreRespire {
+  from {
+    opacity: 0.55;
+    transform: translateX(-15px) rotate(-12deg) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(20px) rotate(12deg) scale(1.08);
+  }
+}
+
+
+/* ==========================================
+   ÉTOILES DORÉES
+========================================== */
+
+.fond-etoiles {
+  position: absolute;
+  inset: 0;
+
+  background-image:
+    radial-gradient(circle, rgba(255,220,130,0.85) 1px, transparent 2px),
+    radial-gradient(circle, rgba(214,182,109,0.65) 1px, transparent 2px),
+    radial-gradient(circle, rgba(255,239,184,0.55) 1px, transparent 2px);
+
+  background-size:
+    113px 137px,
+    173px 191px,
+    239px 223px;
+
+  background-position:
+    12px 18px,
+    65px 77px,
+    120px 30px;
+
+  opacity: 0.48;
+  animation: etoilesBrillent 5s ease-in-out infinite alternate;
+}
+
+@keyframes etoilesBrillent {
+  from {
+    opacity: 0.28;
+  }
+
+  to {
+    opacity: 0.65;
+  }
+}
+
+
+/* ==========================================
+   LUEUR AU CENTRE
+========================================== */
+
+.fond-lueur-centre {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  width: 90%;
+  height: 400px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      ellipse,
+      rgba(20, 103, 59, 0.16),
+      transparent 70%
+    );
+
+  filter: blur(35px);
+}
+
+
+/* ==========================================
+   PLANÈTE LUMINEUSE EN BAS
+========================================== */
+
+.fond-planete {
+  position: absolute;
+  left: 50%;
+  bottom: -175px;
+  width: min(120vw, 900px);
+  height: 390px;
+  transform: translateX(-50%);
+}
+
+/* Surface de la planète. */
+.fond-planete-surface {
+  position: absolute;
+  left: 50%;
+  bottom: -175px;
+  width: 100%;
+  height: 340px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 0 0;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(255, 206, 95, 0.28),
+      rgba(12, 79, 45, 0.30) 22%,
+      rgba(3, 35, 22, 0.94) 60%,
+      #02140C 100%
+    );
+
+  border-top: 2px solid rgba(226, 184, 83, 0.55);
+
+  box-shadow:
+    0 -7px 35px rgba(218, 169, 54, 0.12),
+    inset 0 12px 35px rgba(218, 169, 54, 0.10);
+}
+
+/* Lumière dorée au-dessus de la planète. */
+.fond-horizon {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 125px;
+  width: 180px;
+  height: 90px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      ellipse,
+      rgba(255, 221, 130, 0.95),
+      rgba(222, 161, 48, 0.35) 30%,
+      transparent 72%
+    );
+
+  filter: blur(17px);
+  animation: horizonBrille 4s ease-in-out infinite alternate;
+}
+
+@keyframes horizonBrille {
+  from {
+    opacity: 0.55;
+    transform: translateX(-50%) scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.15);
+  }
+}
+
+
+/* ==========================================
+   ANNEAUX ORBITAUX
+========================================== */
+
+.fond-anneau {
+  position: absolute;
+  left: 50%;
+  border: 1px solid rgba(218, 179, 85, 0.42);
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+.fond-anneau-un {
+  top: 75px;
+  width: 125%;
+  height: 180px;
+}
+
+.fond-anneau-deux {
+  top: 88px;
+  width: 115%;
+  height: 160px;
+  border-color: rgba(218, 179, 85, 0.30);
+}
+
+.fond-anneau-trois {
+  top: 101px;
+  width: 105%;
+  height: 140px;
+  border-color: rgba(218, 179, 85, 0.22);
+}
+
+
+/* ==========================================
+   FONDS DES PAGES
+   Laisser apparaître le décor général.
+========================================== */
+
+.dashboard,
+.coran-page,
+.wird-screen {
+  background: transparent !important;
+}
+
+/* Le contenu des pages reste au-dessus du décor. */
+.dashboard,
+.coran-page {
+  position: relative;
+  z-index: 1;
+}
+
+
+/* ==========================================
+   NAVIGATION PRINCIPALE
+========================================== */
+
+.navigation-bas,
+nav[aria-label="Navigation principale"] {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+
+  width: 100% !important;
+  min-height: 70px;
+
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 5px;
+
+  box-sizing: border-box;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 48, 29, 0.93),
+      rgba(2, 24, 14, 0.98)
+    ) !important;
+
+  border-top: 1px solid rgba(214, 182, 109, 0.45);
+
+  box-shadow:
+    0 -5px 25px rgba(0, 0, 0, 0.25),
+    0 -1px 12px rgba(214, 182, 109, 0.08);
+
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+
+  z-index: 99999;
+}
+
+.navigation-bas-item {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  border: none;
-  background: transparent;
-  color: #89938c;
-  font-size: 10px;
-  cursor: pointer;
+  justify-content: center;
+  gap: 4px;
+
+  color: #A9B9A8;
+  text-decoration: none;
+  border-radius: 12px;
+
+  transition: all 0.2s ease;
 }
 
-.nav-item span {
+.navigation-bas-item.actif {
+  color: #F4D47C;
+  background: rgba(214, 182, 109, 0.09);
+}
+
+.navigation-bas-icone {
   font-size: 21px;
+  line-height: 1.2;
 }
 
-.nav-item.active {
-  color: var(--vert);
+.navigation-bas-nom {
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.navigation-bas-item.actif .navigation-bas-nom {
   font-weight: bold;
 }
 
-/* =================================
-   ADAPTATION TELEPHONE
-================================= */
-@media (max-width: 576px) {
-  .dashboard-content {
-    padding-top: 25px;
-  }
 
-  .greeting h1 {
-    font-size: 23px;
-  }
+/* ==========================================
+   PAGE CORAN
+========================================== */
 
-  .goal-card,
-  .tasbih-card {
-    padding: 22px;
-  }
+.coran-page {
+  min-height: 100vh;
+  padding-bottom: 95px;
+  box-sizing: border-box;
+  color: #F0E7D2;
+}
 
-  .bottom-navigation {
-    padding: 10px 2px;
-  }
+.coran-contenu {
+  width: min(100% - 36px, 600px);
+  margin: 35px auto;
+  text-align: center;
+}
 
-  .nav-item {
+.coran-symbole {
+  display: inline-flex;
+  width: 75px;
+  height: 75px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(214, 182, 109, 0.5);
+  border-radius: 50%;
+  color: #E3C477;
+  font-size: 35px;
+  background: rgba(214, 182, 109, 0.08);
+}
+
+.coran-label {
+  margin: 25px 0 10px;
+  color: #D6B66D;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.coran-contenu h1 {
+  color: #F1E5C7;
+  font-size: 30px;
+  font-weight: normal;
+}
+
+.coran-description {
+  max-width: 430px;
+  margin: 15px auto 30px;
+  color: #B8C4B9;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.coran-carte {
+  padding: 28px 22px;
+  border: 1px solid rgba(214, 182, 109, 0.3);
+  border-radius: 18px;
+  background: rgba(15, 46, 31, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.coran-carte-icone {
+  font-size: 35px;
+}
+
+.coran-carte h2 {
+  margin: 15px 0 10px;
+  color: #E3C477;
+  font-size: 19px;
+  font-weight: normal;
+}
+
+.coran-carte p {
+  color: #B8C4B9;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.coran-retour {
+  display: inline-block;
+  margin-top: 25px;
+  color: #E3C477;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+
+/* ==========================================
+   ADAPTATION AUX PETITS ÉCRANS
+========================================== */
+
+@media (max-width: 400px) {
+
+  .navigation-bas-nom {
     font-size: 9px;
   }
 
-  .nav-item span {
+  .navigation-bas-icone {
     font-size: 19px;
   }
+
+  .fond-planete {
+    bottom: -195px;
+    width: 145vw;
+  }
+
+  .fond-anneau-un {
+    width: 145%;
+  }
+
+  .fond-anneau-deux {
+    width: 130%;
+  }
+
+  .fond-anneau-trois {
+    width: 115%;
+  }
+}
+
+
+/* ==========================================
+   ACCESSIBILITÉ : LIMITER LES ANIMATIONS
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .fond-aurore,
+  .fond-etoiles,
+  .fond-horizon {
+    animation: none;
+  }
+
 }

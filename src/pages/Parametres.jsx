@@ -1,19 +1,25 @@
 
 import { useEffect, useState } from 'react'
-import Entete from '../components/Entete'
+
 import {
-  activerNotifications as activerNotificationsFirebase
+  activerNotifications as activerNotificationsFirebase,
+  synchroniserParametresNotifications
 } from '../notifications'
 
 const CLE_LOCALISATION = 'wirdouna-localisation'
 const CLE_RAPPELS = 'wirdouna-rappels'
 const CLE_ASR = 'wirdouna-asr'
 
+const CLE_NOTIFICATIONS_CONFIGUREES =
+  'wirdouna-notifications-configurees-v1'
+
+const CLE_INVITATION_NOTIFICATIONS =
+  'wirdouna-invitation-notifications-v2'
+
 // ======================================================
 // OUTILS POUR LES DATES ET LES FUSEAUX HORAIRES
 // ======================================================
 
-// Obtenir la date dans le fuseau horaire d'une localisation.
 function obtenirDatePourFuseau(fuseau = 'UTC') {
   const maintenant = new Date()
 
@@ -58,10 +64,24 @@ async function recupererResultat(url) {
 }
 
 // ======================================================
+// SYNCHRONISATION FIREBASE
+// ======================================================
+
+function synchroniserSiAutorise() {
+  if (
+    'Notification' in window &&
+    Notification.permission === 'granted'
+  ) {
+    synchroniserParametresNotifications()
+  }
+}
+
+// ======================================================
 // COMPOSANT PRINCIPAL
 // ======================================================
 
 function Parametres() {
+
   const [localisation, setLocalisation] = useState(() => {
     try {
       return JSON.parse(
@@ -96,14 +116,24 @@ function Parametres() {
     }
   })
 
-  // État de l'autorisation du navigateur.
   const [permission, setPermission] = useState(() => {
     return 'Notification' in window
       ? Notification.permission
       : 'indisponible'
   })
 
-  // Informations affichées après l'activation Firebase.
+  // Vérifier si l'appareil est déjà configuré.
+  const [notificationsConfigurees, setNotificationsConfigurees] =
+    useState(() => {
+      const configureDepuisParametres =
+        localStorage.getItem(CLE_NOTIFICATIONS_CONFIGUREES) === 'oui'
+
+      const configureDepuisAccueil =
+        localStorage.getItem(CLE_INVITATION_NOTIFICATIONS) === 'oui'
+
+      return configureDepuisParametres || configureDepuisAccueil
+    })
+
   const [messageNotification, setMessageNotification] = useState('')
   const [activationEnCours, setActivationEnCours] = useState(false)
 
@@ -114,10 +144,11 @@ function Parametres() {
   function changerAsr(nouveauChoix) {
     setAsr(nouveauChoix)
     localStorage.setItem(CLE_ASR, nouveauChoix)
+    synchroniserSiAutorise()
   }
 
   // ======================================================
-  // ENREGISTRER LES INFORMATIONS DE LOCALISATION
+  // ENREGISTRER LA LOCALISATION
   // ======================================================
 
   function enregistrerLocalisation(nouvelleLocalisation) {
@@ -127,6 +158,8 @@ function Parametres() {
       CLE_LOCALISATION,
       JSON.stringify(nouvelleLocalisation)
     )
+
+    synchroniserSiAutorise()
   }
 
   // ======================================================
@@ -154,7 +187,6 @@ function Parametres() {
       params.set('latitude', latitude)
       params.set('longitude', longitude)
 
-      // L'API détermine la méthode et le fuseau horaire.
       let url =
         `https://api.aladhan.com/v1/timings/${date}?${params.toString()}`
 
@@ -163,7 +195,6 @@ function Parametres() {
       const fuseauAPI =
         resultat.meta?.timezone || fuseauInitial
 
-      // Vérifier si la date correspond au jour de la ville.
       const dateLocale = obtenirDatePourFuseau(fuseauAPI)
 
       if (dateLocale !== date) {
@@ -185,7 +216,6 @@ function Parametres() {
         methode: resultat.meta?.method?.name || 'Méthode automatique',
       })
 
-      // Mémoriser le fuseau horaire.
       const localisationMiseAJour = {
         ...(localisationActuelle || {}),
         latitude,
@@ -194,6 +224,7 @@ function Parametres() {
       }
 
       enregistrerLocalisation(localisationMiseAJour)
+
     } catch (error) {
       console.error(error)
 
@@ -206,7 +237,7 @@ function Parametres() {
   }
 
   // ======================================================
-  // RETROUVER LA VILLE ET LE PAYS AVEC LES COORDONNÉES
+  // RETROUVER LA VILLE ET LE PAYS
   // ======================================================
 
   async function trouverVille(latitude, longitude) {
@@ -234,6 +265,7 @@ function Parametres() {
         ville: nomVille,
         pays: nomPays,
       }
+
     } catch {
       return {
         ville: 'Position actuelle',
@@ -243,7 +275,7 @@ function Parametres() {
   }
 
   // ======================================================
-  // DÉTECTER LA POSITION DE L'UTILISATEUR
+  // DÉTECTER LA POSITION
   // ======================================================
 
   function detecterLocalisation() {
@@ -296,7 +328,7 @@ function Parametres() {
   }
 
   // ======================================================
-  // RECHERCHER LES HORAIRES PAR VILLE
+  // CHARGER LES HORAIRES PAR VILLE
   // ======================================================
 
   async function chargerHorairesParVille(nomVille, nomPays) {
@@ -352,6 +384,7 @@ function Parametres() {
         fuseauHoraire: fuseauFinal,
         methode: resultat.meta?.method?.name || 'Méthode automatique',
       })
+
     } catch (error) {
       console.error(error)
 
@@ -378,7 +411,7 @@ function Parametres() {
   }
 
   // ======================================================
-  // CHARGER LES HORAIRES ENREGISTRÉS À L'OUVERTURE
+  // CHARGER LES HORAIRES À L'OUVERTURE
   // ======================================================
 
   useEffect(() => {
@@ -400,7 +433,7 @@ function Parametres() {
   }, [])
 
   // ======================================================
-  // RECHARGER LES HORAIRES QUAND LE CHOIX ASR CHANGE
+  // RECHARGER LES HORAIRES SI ASR CHANGE
   // ======================================================
 
   useEffect(() => {
@@ -439,12 +472,26 @@ function Parametres() {
 
       if (resultat.success) {
         setPermission('granted')
+
+        localStorage.setItem(
+          CLE_NOTIFICATIONS_CONFIGUREES,
+          'oui'
+        )
+
+        localStorage.setItem(
+          CLE_INVITATION_NOTIFICATIONS,
+          'oui'
+        )
+
+        setNotificationsConfigurees(true)
+
       } else if (
         'Notification' in window &&
         Notification.permission === 'denied'
       ) {
         setPermission('denied')
       }
+
     } catch (error) {
       console.error(
         'Erreur pendant l’activation des notifications :',
@@ -460,7 +507,7 @@ function Parametres() {
   }
 
   // ======================================================
-  // ACTUALISER L'ÉTAT DE L'AUTORISATION
+  // ACTUALISER L'AUTORISATION
   // ======================================================
 
   useEffect(() => {
@@ -493,17 +540,24 @@ function Parametres() {
       CLE_RAPPELS,
       JSON.stringify(nouveauxRappels)
     )
+
+    synchroniserSiAutorise()
   }
 
   function stylesRappel(actif) {
     return {
-      background: actif ? '#D6B66D' : 'transparent',
-      color: actif ? '#0B1712' : '#D6B66D',
+      background: actif
+        ? '#D6B66D'
+        : 'rgba(19, 82, 51, 0.75)',
+
+      color: actif ? '#0B1712' : '#F2E8D0',
+
       border: '1px solid #D6B66D',
       borderRadius: '20px',
       padding: '8px 16px',
       cursor: 'pointer',
       fontWeight: 'bold',
+      minWidth: '100px',
     }
   }
 
@@ -512,21 +566,153 @@ function Parametres() {
   // ======================================================
 
   return (
-    <main style={styles.page}>
-      <Entete retour="/espace-personnel" />
+    <main className="parametres-page" style={styles.page}>
 
-      <section style={styles.content}>
-        <span style={styles.icon}>⚙</span>
+      {/* Décor lumineux vert et or commun aux autres pages. */}
 
-        <h1 style={styles.title}>Paramètres</h1>
+      <style>{`
 
-        <p style={styles.description}>
-          Personnalise ton expérience sur Wirdouna.
-        </p>
+        .parametres-page {
+          position: relative;
+          isolation: isolate;
+          min-height: 100vh;
+          min-height: 100dvh;
+          color: #F2E8D0;
+          background: transparent !important;
+          overflow: hidden;
+        }
+
+        .parametres-page::before {
+          content: "";
+          position: fixed;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+
+          background:
+            radial-gradient(
+              ellipse at 50% 5%,
+              rgba(40, 151, 88, 0.30),
+              transparent 44%
+            ),
+            radial-gradient(
+              ellipse at 0% 38%,
+              rgba(20, 111, 67, 0.25),
+              transparent 42%
+            ),
+            radial-gradient(
+              ellipse at 100% 55%,
+              rgba(20, 111, 67, 0.22),
+              transparent 43%
+            ),
+            radial-gradient(
+              ellipse at 50% 100%,
+              rgba(214, 182, 109, 0.15),
+              transparent 40%
+            );
+        }
+
+        .parametres-page::after {
+          content: "";
+          position: fixed;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+          opacity: 0.35;
+
+          background-image:
+            radial-gradient(
+              circle,
+              rgba(214, 182, 109, 0.9) 1px,
+              transparent 1.5px
+            ),
+            radial-gradient(
+              circle,
+              rgba(141, 203, 145, 0.8) 1px,
+              transparent 1.5px
+            );
+
+          background-size: 83px 97px, 127px 139px;
+          background-position: 10px 20px, 50px 60px;
+        }
+
+        .parametres-page .parametres-card {
+          background:
+            linear-gradient(
+              145deg,
+              rgba(24, 83, 54, 0.88),
+              rgba(9, 43, 29, 0.91)
+            ) !important;
+
+          border: 1px solid rgba(214, 182, 109, 0.35);
+          box-shadow:
+            0 10px 30px rgba(0, 0, 0, 0.13),
+            0 0 24px rgba(33, 125, 73, 0.10);
+
+          backdrop-filter: blur(10px);
+        }
+
+        .parametres-page .parametres-inner-box {
+          background: rgba(8, 51, 32, 0.68) !important;
+          border: 1px solid rgba(214, 182, 109, 0.22);
+        }
+
+        .parametres-page input::placeholder {
+          color: rgba(226, 220, 199, 0.55);
+        }
+
+        .parametres-page input:focus {
+          border-color: #D6B66D !important;
+          box-shadow: 0 0 12px rgba(214, 182, 109, 0.15);
+        }
+
+        .parametres-page button {
+          transition:
+            transform 0.18s ease,
+            box-shadow 0.18s ease,
+            background 0.18s ease;
+        }
+
+        .parametres-page button:active {
+          transform: scale(0.98);
+        }
+
+        .parametres-page button:disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
+        }
+
+        @media (max-width: 480px) {
+          .parametres-page .parametres-content {
+            width: 94% !important;
+            padding-left: 12px !important;
+            padding-right: 12px !important;
+          }
+
+          .parametres-page .parametres-card {
+            padding: 19px !important;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .parametres-page button {
+            transition: none;
+          }
+        }
+
+      `}</style>
+
+      <section
+        className="parametres-content"
+        style={styles.content}
+      >
 
         {/* LOCALISATION ET HORAIRES */}
 
-        <div style={styles.card}>
+        <div
+          className="parametres-card"
+          style={styles.card}
+        >
           <h2 style={styles.cardTitle}>
             Localisation et horaires
           </h2>
@@ -537,7 +723,10 @@ function Parametres() {
           </p>
 
           {localisation && (
-            <div style={styles.locationBox}>
+            <div
+              className="parametres-inner-box"
+              style={styles.locationBox}
+            >
               <strong>Localisation enregistrée</strong>
 
               <p style={styles.locationText}>
@@ -566,17 +755,22 @@ function Parametres() {
           </div>
 
           <form onSubmit={rechercherParVille}>
-            <label style={styles.label}>Ville</label>
+
+            <label style={styles.label}>
+              Ville
+            </label>
 
             <input
               style={styles.input}
               type="text"
-              placeholder="Exemple : Thiès"
+              placeholder="Exemple : Mbour"
               value={ville}
               onChange={(e) => setVille(e.target.value)}
             />
 
-            <label style={styles.label}>Pays</label>
+            <label style={styles.label}>
+              Pays
+            </label>
 
             <input
               style={styles.input}
@@ -593,6 +787,7 @@ function Parametres() {
             >
               Rechercher les horaires
             </button>
+
           </form>
 
           {chargement && (
@@ -602,11 +797,16 @@ function Parametres() {
           )}
 
           {erreur && (
-            <p style={styles.error}>{erreur}</p>
+            <p style={styles.error}>
+              {erreur}
+            </p>
           )}
 
           {horaires && (
-            <div style={styles.prayerBox}>
+            <div
+              className="parametres-inner-box"
+              style={styles.prayerBox}
+            >
               <h3 style={styles.prayerTitle}>
                 Horaires du jour
               </h3>
@@ -643,7 +843,10 @@ function Parametres() {
 
         {/* RÉGLAGE ASR */}
 
-        <div style={styles.card}>
+        <div
+          className="parametres-card"
+          style={styles.card}
+        >
           <h2 style={styles.cardTitle}>
             Réglage de la prière d'Asr
           </h2>
@@ -655,13 +858,13 @@ function Parametres() {
           </p>
 
           <div style={styles.choiceContainer}>
+
             <button
               type="button"
               onClick={() => changerAsr('0')}
               style={styles.choiceButton(asr === '0')}
             >
               <strong>Standard</strong>
-              <span>Ombre simple (facteur 1)</span>
             </button>
 
             <button
@@ -670,8 +873,8 @@ function Parametres() {
               style={styles.choiceButton(asr === '1')}
             >
               <strong>Hanafi</strong>
-              <span>Double ombre (facteur 2)</span>
             </button>
+
           </div>
 
           <p style={styles.note}>
@@ -688,7 +891,10 @@ function Parametres() {
 
         {/* NOTIFICATIONS FIREBASE */}
 
-        <div style={styles.card}>
+        <div
+          className="parametres-card"
+          style={styles.card}
+        >
           <h2 style={styles.cardTitle}>
             Notifications automatiques
           </h2>
@@ -698,7 +904,10 @@ function Parametres() {
             de tes rappels spirituels sur cet appareil.
           </p>
 
-          <div style={styles.permissionBox}>
+          <div
+            className="parametres-inner-box"
+            style={styles.permissionBox}
+          >
             <strong>État des notifications :</strong>
 
             <p style={styles.permissionText}>
@@ -711,23 +920,24 @@ function Parametres() {
                     : 'Autorisation non encore accordée'}
             </p>
 
-            {permission !== 'indisponible' && (
-              <button
-                type="button"
-                style={{
-                  ...styles.mainButton,
-                  opacity: activationEnCours ? 0.6 : 1,
-                }}
-                onClick={activerNotifications}
-                disabled={activationEnCours}
-              >
-                {activationEnCours
-                  ? 'Activation en cours...'
-                  : permission === 'granted'
-                    ? 'Configurer cet appareil'
-                    : 'Autoriser les notifications'}
-              </button>
-            )}
+            {!notificationsConfigurees &&
+              permission !== 'indisponible' && (
+                <button
+                  type="button"
+                  style={{
+                    ...styles.mainButton,
+                    opacity: activationEnCours ? 0.6 : 1,
+                  }}
+                  onClick={activerNotifications}
+                  disabled={activationEnCours}
+                >
+                  {activationEnCours
+                    ? 'Activation en cours...'
+                    : permission === 'granted'
+                      ? 'Configurer cet appareil'
+                      : 'Autoriser les notifications'}
+                </button>
+              )}
 
             {messageNotification && (
               <p style={styles.notificationMessage}>
@@ -735,16 +945,25 @@ function Parametres() {
               </p>
             )}
 
-            {permission === 'granted' && (
+            {notificationsConfigurees && permission === 'granted' && (
               <p style={styles.success}>
-                ✓ Autorisation des notifications accordée.
+                ✓ Notifications activées et appareil configuré.
               </p>
             )}
+
+            {permission === 'granted' && !notificationsConfigurees && (
+              <p style={styles.note}>
+                L'autorisation est accordée. Termine la configuration
+                de cet appareil pour recevoir les rappels.
+              </p>
+            )}
+
           </div>
 
           <div style={styles.item}>
             <div>
               <strong>Askar du matin</strong>
+
               <p style={styles.smallText}>
                 Préférence : rappel à l'heure de Fajr
               </p>
@@ -762,6 +981,7 @@ function Parametres() {
           <div style={styles.item}>
             <div>
               <strong>Askar du soir</strong>
+
               <p style={styles.smallText}>
                 Préférence : rappel à l'heure d'Asr
               </p>
@@ -776,94 +996,63 @@ function Parametres() {
             </button>
           </div>
 
-          <p style={styles.note}>
-            Ces deux choix sont enregistrés sur cet appareil.
-            La programmation des rappels par un serveur sera
-            configurée dans une prochaine étape. Les rappels
-            lorsque l'application est fermée ne sont donc pas
-            encore opérationnels.
-          </p>
-
-          <p style={styles.note}>
-            L'activation des notifications ne crée aucun compte
-            utilisateur et ne demande aucun mot de passe.
-          </p>
         </div>
 
-        {/* AUTRES PRÉFÉRENCES */}
-
-        <div style={styles.card}>
-          <h2 style={styles.cardTitle}>Préférences</h2>
-
-          <div style={styles.item}>
-            <span>Apparence</span>
-            <span style={styles.value}>Thème sombre</span>
-          </div>
-        </div>
-
-        <p style={styles.footer}>
-          Wirdouna — Mon espace de rappel
-        </p>
       </section>
     </main>
   )
 }
 
 // ======================================================
-// STYLES
+// STYLES DE LA PAGE
 // ======================================================
 
 const styles = {
+
   page: {
     minHeight: '100vh',
-    background: '#0B1712',
+    minHeight: '100dvh',
+    width: '100%',
+    background: 'transparent',
     color: '#F2E8D0',
   },
 
   content: {
     width: 'min(90%, 650px)',
-    margin: '40px auto',
-    padding: '20px',
+    margin: '0 auto',
+    padding: '25px 20px 120px',
     boxSizing: 'border-box',
     textAlign: 'center',
-  },
-
-  icon: {
-    fontSize: '40px',
-    color: '#D6B66D',
-  },
-
-  title: {
-    color: '#E3C477',
-    fontFamily: 'Georgia, serif',
-    fontSize: '30px',
-  },
-
-  description: {
-    color: '#C4B99F',
-    lineHeight: '1.7',
-    fontSize: '14px',
   },
 
   card: {
     marginTop: '25px',
     padding: '25px',
-    background: '#123024',
+    background: 'linear-gradient(145deg, rgba(24,83,54,0.88), rgba(9,43,29,0.91))',
     border: '1px solid rgba(214,182,109,0.35)',
-    borderRadius: '16px',
+    borderRadius: '18px',
     textAlign: 'left',
+    boxShadow: '0 10px 30px rgba(0,0,0,0.13)',
+    backdropFilter: 'blur(10px)',
   },
 
   cardTitle: {
     color: '#E3C477',
+    fontFamily: 'Georgia, serif',
     fontSize: '20px',
-    marginBottom: '20px',
+    marginBottom: '15px',
+  },
+
+  description: {
+    color: '#D4DCCB',
+    lineHeight: '1.7',
+    fontSize: '14px',
   },
 
   locationBox: {
-    background: '#0B1712',
+    background: 'rgba(8,51,32,0.68)',
     padding: '15px',
-    borderRadius: '10px',
+    borderRadius: '12px',
     margin: '20px 0',
     color: '#D6B66D',
   },
@@ -878,17 +1067,19 @@ const styles = {
     width: '100%',
     marginTop: '15px',
     padding: '13px',
-    background: '#D6B66D',
-    color: '#0B1712',
-    border: 'none',
-    borderRadius: '9px',
+    background: 'linear-gradient(135deg, #E5C77C, #C7A65A)',
+    color: '#0B2418',
+    border: '1px solid rgba(255,239,190,0.5)',
+    borderRadius: '10px',
     fontWeight: 'bold',
     cursor: 'pointer',
+    boxShadow: '0 4px 15px rgba(214,182,109,0.12)',
   },
 
   separator: {
-    color: '#BDA879',
+    color: '#D6B66D',
     fontSize: '12px',
+    letterSpacing: '1.5px',
     margin: '25px 0',
     textAlign: 'center',
   },
@@ -904,9 +1095,9 @@ const styles = {
     width: '100%',
     boxSizing: 'border-box',
     padding: '12px',
-    background: '#0B1712',
+    background: 'rgba(5,39,25,0.85)',
     border: '1px solid rgba(214,182,109,0.4)',
-    borderRadius: '8px',
+    borderRadius: '9px',
     color: '#F2E8D0',
     outline: 'none',
   },
@@ -918,13 +1109,14 @@ const styles = {
   },
 
   error: {
-    color: '#FF9999',
+    color: '#FFAAAA',
     textAlign: 'center',
     marginTop: '20px',
+    lineHeight: '1.5',
   },
 
   prayerBox: {
-    background: '#0B1712',
+    background: 'rgba(8,51,32,0.68)',
     padding: '18px',
     borderRadius: '12px',
     marginTop: '25px',
@@ -957,8 +1149,13 @@ const styles = {
     flexDirection: 'column',
     gap: '8px',
     padding: '16px 10px',
-    background: actif ? '#D6B66D' : '#0B1712',
-    color: actif ? '#0B1712' : '#F2E8D0',
+
+    background: actif
+      ? 'linear-gradient(135deg, #E5C77C, #C7A65A)'
+      : 'rgba(8,51,32,0.75)',
+
+    color: actif ? '#0B2418' : '#F2E8D0',
+
     border: '1px solid #D6B66D',
     borderRadius: '10px',
     cursor: 'pointer',
@@ -966,9 +1163,9 @@ const styles = {
   }),
 
   permissionBox: {
-    background: '#0B1712',
+    background: 'rgba(8,51,32,0.68)',
     padding: '16px',
-    borderRadius: '10px',
+    borderRadius: '12px',
     color: '#D6B66D',
     marginBottom: '15px',
   },
@@ -976,6 +1173,7 @@ const styles = {
   permissionText: {
     color: '#F2E8D0',
     fontSize: '13px',
+    lineHeight: '1.5',
   },
 
   notificationMessage: {
@@ -986,13 +1184,13 @@ const styles = {
   },
 
   success: {
-    color: '#9CD6A8',
+    color: '#A8E5B3',
     fontSize: '13px',
     lineHeight: '1.6',
   },
 
   note: {
-    color: '#BDA879',
+    color: '#D0BD91',
     fontSize: '12px',
     lineHeight: '1.6',
     marginTop: '15px',
@@ -1009,22 +1207,11 @@ const styles = {
   },
 
   smallText: {
-    color: '#BDA879',
+    color: '#C8CBAE',
     fontSize: '12px',
     margin: '6px 0 0',
   },
 
-  value: {
-    color: '#BDA879',
-    fontSize: '13px',
-    textAlign: 'right',
-  },
-
-  footer: {
-    marginTop: '35px',
-    color: '#9C927C',
-    fontSize: '12px',
-  },
 }
 
 export default Parametres

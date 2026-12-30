@@ -1,7 +1,6 @@
 
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import Entete from '../components/Entete'
 
 // ======================================================
 // BIBLIOTHÈQUE : SALATOUL NABI
@@ -636,8 +635,93 @@ function ContenuCategorie() {
   // Si aucune catégorie n'a été transmise, revenir à la bibliothèque.
   if (!categorie) {
     return (
-      <div className="dashboard">
-        <Entete retour="/wirds" />
+      <div className="dashboard contenu-categorie-page">
+        <style>{`
+          .contenu-categorie-page {
+            min-height: 100vh;
+            background: transparent !important;
+            color: #F5F0E2;
+            position: relative;
+            isolation: isolate;
+          }
+          .contenu-categorie-page .dashboard-content {
+            position: relative;
+            z-index: 1;
+            padding-top: 18px;
+            padding-bottom: 150px;
+          }
+          .contenu-categorie-page .greeting {
+            background: linear-gradient(135deg, rgba(19, 76, 49, .72), rgba(8, 37, 27, .78));
+            border: 1px solid rgba(214, 182, 109, .32);
+            border-radius: 22px;
+            padding: 22px 20px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.04);
+          }
+          .contenu-categorie-page .greeting p {
+            color: #D6B66D;
+            letter-spacing: 2px;
+          }
+          .contenu-categorie-page .greeting h1 {
+            color: #F6E8BF;
+          }
+          .contenu-categorie-page .greeting span {
+            color: #D8E7DC;
+          }
+          .contenu-categorie-page .wird-list {
+            gap: 14px;
+          }
+          .contenu-categorie-page .wird-card {
+            background: linear-gradient(135deg, rgba(24, 91, 59, .78), rgba(9, 43, 31, .88)) !important;
+            border: 1px solid rgba(133, 190, 150, .28) !important;
+            border-radius: 19px;
+            color: #F5F0E2;
+            box-shadow: 0 9px 24px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.035);
+            transition: border-color .2s ease, transform .2s ease, background .2s ease;
+          }
+          .contenu-categorie-page .wird-card.selected {
+            background: linear-gradient(135deg, rgba(38, 112, 73, .9), rgba(13, 57, 39, .96)) !important;
+            border-color: rgba(214, 182, 109, .78) !important;
+            box-shadow: 0 0 0 1px rgba(214,182,109,.12), 0 10px 28px rgba(0,0,0,.2);
+          }
+          .contenu-categorie-page .wird-name {
+            color: #F7EBCB;
+          }
+          .contenu-categorie-page .wird-category,
+          .contenu-categorie-page .wird-symbol,
+          .contenu-categorie-page .wird-check {
+            color: #E4C77F;
+          }
+          .contenu-categorie-page .choose-button {
+            border: 1px solid rgba(232, 203, 133, .7);
+            border-radius: 15px;
+            background: linear-gradient(135deg, #D6B66D, #B9964F);
+            color: #102319;
+            font-weight: 700;
+            box-shadow: 0 8px 22px rgba(0,0,0,.18);
+          }
+          .contenu-categorie-page .choose-button:disabled {
+            opacity: .45;
+          }
+          .contenu-categorie-page .retour-askar {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 14px;
+            padding: 9px 14px;
+            border: 1px solid rgba(214,182,109,.45);
+            border-radius: 12px;
+            color: #E8CD91;
+            background: rgba(14,54,37,.72);
+          }
+          @media (max-width: 600px) {
+            .contenu-categorie-page .dashboard-content { padding-top: 12px; }
+            .contenu-categorie-page .greeting { padding: 18px 16px; border-radius: 18px; }
+            .contenu-categorie-page .wird-card { border-radius: 16px; }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .contenu-categorie-page .wird-card { transition: none; }
+          }
+        `}</style>
 
         <main className="container dashboard-content text-center">
           <h2>Aucune catégorie sélectionnée</h2>
@@ -691,11 +775,110 @@ function ContenuCategorie() {
 
   if (estAskar && !sousCategorie) {
     return (
-      <div className="dashboard">
+      <div className="dashboard contenu-categorie-page">
+        <style>{`
+          .contenu-categorie-page {
+            min-height: 100vh;
+            background: transparent !important;
+            color: #F5F0E2;
+            position: relative;
+            isolation: isolate;
+          }
+          .contenu-categorie-page .dashboard-content {
+            position: relative;
+            z-index: 1;
+            padding-top: 18px;
+            padding-bottom: 150px;
+          }
+          .contenu-categorie-page .greeting {
+            background: linear-gradient(135deg, rgba(19, 76, 49, .72), rgba(8, 37, 27, .78));
+            border: 1px solid rgba(214, 182, 109, .32);
+            border-radius: 22px;
+            padding: 22px 20px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.04);
+          }
+          .contenu-categorie-page .greeting p {
+            color: #D6B66D;
+            letter-spacing: 2px;
+          }
+          .contenu-categorie-page .greeting h1 {
+            color: #F6E8BF;
+          }
+          .contenu-categorie-page .greeting span {
+            color: #D8E7DC;
+          }
+          .contenu-categorie-page .wird-list {
+            gap: 14px;
+          }
+          .contenu-categorie-page .wird-card {
+            background: linear-gradient(135deg, rgba(24, 91, 59, .78), rgba(9, 43, 31, .88)) !important;
+            border: 1px solid rgba(133, 190, 150, .28) !important;
+            border-radius: 19px;
+            color: #F5F0E2;
+            box-shadow: 0 9px 24px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.035);
+            transition: border-color .2s ease, transform .2s ease, background .2s ease;
+          }
+          .contenu-categorie-page .wird-card.selected {
+            background: linear-gradient(135deg, rgba(38, 112, 73, .9), rgba(13, 57, 39, .96)) !important;
+            border-color: rgba(214, 182, 109, .78) !important;
+            box-shadow: 0 0 0 1px rgba(214,182,109,.12), 0 10px 28px rgba(0,0,0,.2);
+          }
+          .contenu-categorie-page .wird-name {
+            color: #F7EBCB;
+          }
+          .contenu-categorie-page .wird-category,
+          .contenu-categorie-page .wird-symbol,
+          .contenu-categorie-page .wird-check {
+            color: #E4C77F;
+          }
+          .contenu-categorie-page .choose-button {
+            border: 1px solid rgba(232, 203, 133, .7);
+            border-radius: 15px;
+            background: linear-gradient(135deg, #D6B66D, #B9964F);
+            color: #102319;
+            font-weight: 700;
+            box-shadow: 0 8px 22px rgba(0,0,0,.18);
+          }
+          .contenu-categorie-page .choose-button:disabled {
+            opacity: .45;
+          }
+          .contenu-categorie-page .retour-askar {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 14px;
+            padding: 9px 14px;
+            border: 1px solid rgba(214,182,109,.45);
+            border-radius: 12px;
+            color: #E8CD91;
+            background: rgba(14,54,37,.72);
+          }
+          @media (max-width: 600px) {
+            .contenu-categorie-page .dashboard-content { padding-top: 12px; }
+            .contenu-categorie-page .greeting { padding: 18px 16px; border-radius: 18px; }
+            .contenu-categorie-page .wird-card { border-radius: 16px; }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .contenu-categorie-page .wird-card { transition: none; }
+          }
+        `}</style>
 
-        <Entete retour="/wirds" />
 
         <main className="container dashboard-content">
+
+          {estAskar && (
+            <button
+              type="button"
+              className="retour-askar"
+              onClick={() => {
+                setSousCategorie(null)
+                setFormulesSelectionnees([])
+                setRecherche('')
+              }}
+            >
+              ← Retour aux Askar
+            </button>
+          )}
 
           <section className="greeting">
             <p>RAPPELS QUOTIDIENS</p>
@@ -795,21 +978,93 @@ function ContenuCategorie() {
         )
 
     return (
-      <div className="dashboard">
-
-        {/* En-tête commun. Pour Askar, retour aux cinq sous-rubriques. */}
-        <Entete
-          retour="/wirds"
-          onBack={
-            estAskar
-              ? () => {
-                  setSousCategorie(null)
-                  setFormulesSelectionnees([])
-                  setRecherche('')
-                }
-              : undefined
+      <div className="dashboard contenu-categorie-page">
+        <style>{`
+          .contenu-categorie-page {
+            min-height: 100vh;
+            background: transparent !important;
+            color: #F5F0E2;
+            position: relative;
+            isolation: isolate;
           }
-        />
+          .contenu-categorie-page .dashboard-content {
+            position: relative;
+            z-index: 1;
+            padding-top: 18px;
+            padding-bottom: 150px;
+          }
+          .contenu-categorie-page .greeting {
+            background: linear-gradient(135deg, rgba(19, 76, 49, .72), rgba(8, 37, 27, .78));
+            border: 1px solid rgba(214, 182, 109, .32);
+            border-radius: 22px;
+            padding: 22px 20px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.04);
+          }
+          .contenu-categorie-page .greeting p {
+            color: #D6B66D;
+            letter-spacing: 2px;
+          }
+          .contenu-categorie-page .greeting h1 {
+            color: #F6E8BF;
+          }
+          .contenu-categorie-page .greeting span {
+            color: #D8E7DC;
+          }
+          .contenu-categorie-page .wird-list {
+            gap: 14px;
+          }
+          .contenu-categorie-page .wird-card {
+            background: linear-gradient(135deg, rgba(24, 91, 59, .78), rgba(9, 43, 31, .88)) !important;
+            border: 1px solid rgba(133, 190, 150, .28) !important;
+            border-radius: 19px;
+            color: #F5F0E2;
+            box-shadow: 0 9px 24px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.035);
+            transition: border-color .2s ease, transform .2s ease, background .2s ease;
+          }
+          .contenu-categorie-page .wird-card.selected {
+            background: linear-gradient(135deg, rgba(38, 112, 73, .9), rgba(13, 57, 39, .96)) !important;
+            border-color: rgba(214, 182, 109, .78) !important;
+            box-shadow: 0 0 0 1px rgba(214,182,109,.12), 0 10px 28px rgba(0,0,0,.2);
+          }
+          .contenu-categorie-page .wird-name {
+            color: #F7EBCB;
+          }
+          .contenu-categorie-page .wird-category,
+          .contenu-categorie-page .wird-symbol,
+          .contenu-categorie-page .wird-check {
+            color: #E4C77F;
+          }
+          .contenu-categorie-page .choose-button {
+            border: 1px solid rgba(232, 203, 133, .7);
+            border-radius: 15px;
+            background: linear-gradient(135deg, #D6B66D, #B9964F);
+            color: #102319;
+            font-weight: 700;
+            box-shadow: 0 8px 22px rgba(0,0,0,.18);
+          }
+          .contenu-categorie-page .choose-button:disabled {
+            opacity: .45;
+          }
+          .contenu-categorie-page .retour-askar {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 14px;
+            padding: 9px 14px;
+            border: 1px solid rgba(214,182,109,.45);
+            border-radius: 12px;
+            color: #E8CD91;
+            background: rgba(14,54,37,.72);
+          }
+          @media (max-width: 600px) {
+            .contenu-categorie-page .dashboard-content { padding-top: 12px; }
+            .contenu-categorie-page .greeting { padding: 18px 16px; border-radius: 18px; }
+            .contenu-categorie-page .wird-card { border-radius: 16px; }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .contenu-categorie-page .wird-card { transition: none; }
+          }
+        `}</style>
 
         <main className="container dashboard-content">
 
@@ -1056,9 +1311,94 @@ function ContenuCategorie() {
   // ======================================================
 
   return (
-    <div className="dashboard">
+    <div className="dashboard contenu-categorie-page">
+        <style>{`
+          .contenu-categorie-page {
+            min-height: 100vh;
+            background: transparent !important;
+            color: #F5F0E2;
+            position: relative;
+            isolation: isolate;
+          }
+          .contenu-categorie-page .dashboard-content {
+            position: relative;
+            z-index: 1;
+            padding-top: 18px;
+            padding-bottom: 150px;
+          }
+          .contenu-categorie-page .greeting {
+            background: linear-gradient(135deg, rgba(19, 76, 49, .72), rgba(8, 37, 27, .78));
+            border: 1px solid rgba(214, 182, 109, .32);
+            border-radius: 22px;
+            padding: 22px 20px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.04);
+          }
+          .contenu-categorie-page .greeting p {
+            color: #D6B66D;
+            letter-spacing: 2px;
+          }
+          .contenu-categorie-page .greeting h1 {
+            color: #F6E8BF;
+          }
+          .contenu-categorie-page .greeting span {
+            color: #D8E7DC;
+          }
+          .contenu-categorie-page .wird-list {
+            gap: 14px;
+          }
+          .contenu-categorie-page .wird-card {
+            background: linear-gradient(135deg, rgba(24, 91, 59, .78), rgba(9, 43, 31, .88)) !important;
+            border: 1px solid rgba(133, 190, 150, .28) !important;
+            border-radius: 19px;
+            color: #F5F0E2;
+            box-shadow: 0 9px 24px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.035);
+            transition: border-color .2s ease, transform .2s ease, background .2s ease;
+          }
+          .contenu-categorie-page .wird-card.selected {
+            background: linear-gradient(135deg, rgba(38, 112, 73, .9), rgba(13, 57, 39, .96)) !important;
+            border-color: rgba(214, 182, 109, .78) !important;
+            box-shadow: 0 0 0 1px rgba(214,182,109,.12), 0 10px 28px rgba(0,0,0,.2);
+          }
+          .contenu-categorie-page .wird-name {
+            color: #F7EBCB;
+          }
+          .contenu-categorie-page .wird-category,
+          .contenu-categorie-page .wird-symbol,
+          .contenu-categorie-page .wird-check {
+            color: #E4C77F;
+          }
+          .contenu-categorie-page .choose-button {
+            border: 1px solid rgba(232, 203, 133, .7);
+            border-radius: 15px;
+            background: linear-gradient(135deg, #D6B66D, #B9964F);
+            color: #102319;
+            font-weight: 700;
+            box-shadow: 0 8px 22px rgba(0,0,0,.18);
+          }
+          .contenu-categorie-page .choose-button:disabled {
+            opacity: .45;
+          }
+          .contenu-categorie-page .retour-askar {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 14px;
+            padding: 9px 14px;
+            border: 1px solid rgba(214,182,109,.45);
+            border-radius: 12px;
+            color: #E8CD91;
+            background: rgba(14,54,37,.72);
+          }
+          @media (max-width: 600px) {
+            .contenu-categorie-page .dashboard-content { padding-top: 12px; }
+            .contenu-categorie-page .greeting { padding: 18px 16px; border-radius: 18px; }
+            .contenu-categorie-page .wird-card { border-radius: 16px; }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .contenu-categorie-page .wird-card { transition: none; }
+          }
+        `}</style>
 
-      <Entete retour="/wirds" />
 
       <main className="container dashboard-content">
 
