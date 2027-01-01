@@ -1,8 +1,10 @@
+
 import {
   createContext,
   useContext,
   useRef,
-  useState
+  useState,
+  useEffect
 } from 'react'
 
 import {
@@ -16,15 +18,12 @@ import {
 
 const LecteurAudioContext = createContext(null)
 
-// Hook permettant aux autres pages d'utiliser le lecteur.
 export function useLecteurAudio() {
   return useContext(LecteurAudioContext)
 }
 
-// Adresse de l'API MP3Quran.
 const API_CORAN = 'https://api.mp3quran.net/v4'
 
-// Fonction permettant de communiquer avec l'API.
 async function appelerAPI(url) {
   const reponse = await fetch(url)
 
@@ -50,7 +49,6 @@ export function LecteurAudioProvider({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // Informations de la piste actuellement chargée.
   const [piste, setPiste] = useState(null)
 
   const [enLecture, setEnLecture] = useState(false)
@@ -60,14 +58,250 @@ export function LecteurAudioProvider({ children }) {
   const [tempsActuel, setTempsActuel] = useState(0)
   const [duree, setDuree] = useState(0)
 
-  // Verset correspondant à la position actuelle de l'audio.
   const [versetActuel, setVersetActuel] = useState(null)
 
-  // Permet de remplacer une photo indisponible.
   const [photoIndisponible, setPhotoIndisponible] = useState(false)
 
   // ====================================================
-  // 3. LANCER UNE NOUVELLE PISTE
+  // 3. INFORMATIONS MULTIMÉDIAS DU TÉLÉPHONE
+  // ====================================================
+
+  useEffect(() => {
+
+    // Vérifier si le navigateur prend en charge Media Session.
+    if (
+      typeof navigator === 'undefined' ||
+      !('mediaSession' in navigator)
+    ) {
+      return
+    }
+
+    const mediaSession = navigator.mediaSession
+
+    // Si aucune piste n'est chargée, effacer les informations.
+    if (!piste) {
+      mediaSession.metadata = null
+      mediaSession.playbackState = 'none'
+      return
+    }
+
+    // Nom de la sourate affiché sur le téléphone.
+    const titreSourate =
+      piste.nomSourate ||
+      piste.titre ||
+      (
+        piste.numeroSourate
+          ? `Sourate ${piste.numeroSourate}`
+          : 'Lecture du Coran'
+      )
+
+    // Nom du récitant.
+    const nomRecitant =
+      piste.recitant || 'Récitant'
+
+    // Image de couverture.
+    const imageCouverture =
+      piste.photo || '/pwa-192.png'
+
+    // Transmettre les informations au téléphone.
+    if ('MediaMetadata' in window) {
+
+      mediaSession.metadata = new window.MediaMetadata({
+
+        title: titreSourate,
+
+        artist: nomRecitant,
+
+        album: 'Wirdouna - Le Saint Coran',
+
+        artwork: [
+          {
+            src: imageCouverture,
+            sizes: '192x192',
+            type: 'image/png'
+          },
+          {
+            src: imageCouverture,
+            sizes: '512x512',
+            type: 'image/png'
+          }
+        ]
+
+      })
+
+    }
+
+    // Mettre à jour l'état de lecture.
+    mediaSession.playbackState =
+      enLecture ? 'playing' : 'paused'
+
+    // ==================================================
+    // COMMANDES DEPUIS L'ÉCRAN VERROUILLÉ
+    // ==================================================
+
+    // Lecture.
+    try {
+
+      mediaSession.setActionHandler('play', () => {
+
+        const audio = audioRef.current
+
+        if (audio) {
+          audio.play().catch((erreur) => {
+            console.error(
+              'Lecture depuis le téléphone impossible :',
+              erreur
+            )
+          })
+        }
+
+      })
+
+    } catch (erreur) {
+      console.warn('Commande play indisponible.')
+    }
+
+    // Pause.
+    try {
+
+      mediaSession.setActionHandler('pause', () => {
+
+        audioRef.current?.pause()
+
+      })
+
+    } catch (erreur) {
+      console.warn('Commande pause indisponible.')
+    }
+
+    // Sourate précédente.
+    try {
+
+      mediaSession.setActionHandler(
+        'previoustrack',
+        () => souratePrecedente()
+      )
+
+    } catch (erreur) {
+      console.warn('Commande précédente indisponible.')
+    }
+
+    // Sourate suivante.
+    try {
+
+      mediaSession.setActionHandler(
+        'nexttrack',
+        () => sourateSuivante()
+      )
+
+    } catch (erreur) {
+      console.warn('Commande suivante indisponible.')
+    }
+
+    // Reculer de 10 secondes.
+    try {
+
+      mediaSession.setActionHandler(
+        'seekbackward',
+        (details) => {
+
+          const audio = audioRef.current
+
+          if (!audio) return
+
+          const intervalle =
+            details.seekOffset || 10
+
+          audio.currentTime = Math.max(
+            0,
+            audio.currentTime - intervalle
+          )
+
+        }
+      )
+
+    } catch (erreur) {
+      console.warn('Commande de retour indisponible.')
+    }
+
+    // Avancer de 10 secondes.
+    try {
+
+      mediaSession.setActionHandler(
+        'seekforward',
+        (details) => {
+
+          const audio = audioRef.current
+
+          if (!audio) return
+
+          const intervalle =
+            details.seekOffset || 10
+
+          audio.currentTime = Math.min(
+            audio.duration || Infinity,
+            audio.currentTime + intervalle
+          )
+
+        }
+      )
+
+    } catch (erreur) {
+      console.warn('Commande d avance indisponible.')
+    }
+
+    // Déplacer la barre de progression.
+    try {
+
+      mediaSession.setActionHandler(
+        'seekto',
+        (details) => {
+
+          const audio = audioRef.current
+
+          if (!audio || !Number.isFinite(details.seekTime)) {
+            return
+          }
+
+          audio.currentTime = details.seekTime
+
+        }
+      )
+
+    } catch (erreur) {
+      console.warn('Commande de position indisponible.')
+    }
+
+    // Nettoyage des commandes lorsque les informations changent.
+    return () => {
+
+      const actions = [
+        'play',
+        'pause',
+        'previoustrack',
+        'nexttrack',
+        'seekbackward',
+        'seekforward',
+        'seekto'
+      ]
+
+      actions.forEach((action) => {
+
+        try {
+          mediaSession.setActionHandler(action, null)
+        } catch (erreur) {
+          // Certaines commandes ne sont pas disponibles
+          // sur tous les navigateurs.
+        }
+
+      })
+
+    }
+
+  }, [piste, enLecture])
+
+  // ====================================================
+  // 4. LANCER UNE NOUVELLE PISTE
   // ====================================================
 
   function lirePiste(nouvellePiste) {
@@ -95,7 +329,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 4. RÉCUPÉRER UNE SOURATE POUR LE MÊME RÉCITANT
+  // 5. RÉCUPÉRER UNE SOURATE POUR LE MÊME RÉCITANT
   // ====================================================
 
   async function recupererPisteSourate(numeroSourate) {
@@ -186,7 +420,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 5. PASSER À LA SOURATE PRÉCÉDENTE OU SUIVANTE
+  // 6. PASSER À LA SOURATE PRÉCÉDENTE OU SUIVANTE
   // ====================================================
 
   async function changerSourate(deplacement) {
@@ -257,7 +491,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 6. LECTURE ET PAUSE
+  // 7. LECTURE ET PAUSE
   // ====================================================
 
   async function basculerLecture() {
@@ -288,7 +522,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 7. FERMER LE LECTEUR
+  // 8. FERMER LE LECTEUR
   // ====================================================
 
   function fermerLecteur() {
@@ -314,7 +548,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 8. SYNCHRONISATION DES VERSETS
+  // 9. SYNCHRONISATION DES VERSETS
   // ====================================================
 
   function actualiserTemps() {
@@ -327,6 +561,33 @@ export function LecteurAudioProvider({ children }) {
 
     setTempsActuel(temps)
     setDuree(audio.duration || 0)
+
+    // Synchroniser aussi la progression avec le téléphone.
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.mediaSession &&
+      Number.isFinite(audio.duration) &&
+      audio.duration > 0 &&
+      typeof navigator.mediaSession.setPositionState === 'function'
+    ) {
+
+      try {
+
+        navigator.mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: audio.playbackRate || 1,
+          position: Math.min(
+            audio.currentTime,
+            audio.duration
+          )
+        })
+
+      } catch (erreur) {
+        // La progression reste fonctionnelle
+        // même si le téléphone ne prend pas cette option en charge.
+      }
+
+    }
 
     const minutages = piste?.minutages
 
@@ -351,7 +612,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 9. CHANGER LA POSITION DE L'AUDIO
+  // 10. CHANGER LA POSITION DE L'AUDIO
   // ====================================================
 
   function changerTemps(valeur) {
@@ -368,7 +629,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 10. AUDIO PRÊT : DÉMARRER AUTOMATIQUEMENT
+  // 11. AUDIO PRÊT : DÉMARRER AUTOMATIQUEMENT
   // ====================================================
 
   function audioPret() {
@@ -397,7 +658,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 11. DURÉE AUDIO DISPONIBLE
+  // 12. DURÉE AUDIO DISPONIBLE
   // ====================================================
 
   function audioCharge() {
@@ -411,7 +672,7 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 12. FIN D'UNE SOURATE
+  // 13. FIN D'UNE SOURATE
   // ====================================================
 
   function audioTermine() {
@@ -428,21 +689,26 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 13. FORMATER LE TEMPS
+  // 14. FORMATER LE TEMPS
   // ====================================================
 
   function formaterTemps(secondes) {
 
     if (!Number.isFinite(secondes)) return '0:00'
 
-    const minutes = Math.floor(secondes / 60)
+    const heures = Math.floor(secondes / 3600)
+    const minutes = Math.floor((secondes % 3600) / 60)
     const reste = Math.floor(secondes % 60)
+
+    if (heures > 0) {
+      return `${heures}:${String(minutes).padStart(2, '0')}:${String(reste).padStart(2, '0')}`
+    }
 
     return `${minutes}:${String(reste).padStart(2, '0')}`
   }
 
   // ====================================================
-  // 14. RETOURNER MANUELLEMENT À LA SOURATE
+  // 15. RETOURNER MANUELLEMENT À LA SOURATE
   // ====================================================
 
   function retournerALaSourate() {
@@ -456,14 +722,14 @@ export function LecteurAudioProvider({ children }) {
   }
 
   // ====================================================
-  // 15. AFFICHAGE DU MINI-LECTEUR SELON LA PAGE
+  // 16. AFFICHAGE DU MINI-LECTEUR SELON LA PAGE
   // ====================================================
 
   const estSurPageLecture =
     location.pathname.startsWith('/lecture-sourate/')
 
   // ====================================================
-  // 16. FOURNIR LES INFORMATIONS AUX AUTRES COMPOSANTS
+  // 17. FOURNIR LES INFORMATIONS AUX AUTRES COMPOSANTS
   // ====================================================
 
   return (
@@ -557,7 +823,7 @@ export function LecteurAudioProvider({ children }) {
           >
 
             <span style={styles.titre}>
-              {piste.titre || 'Lecture du Coran'}
+              {piste.nomSourate || piste.titre || 'Lecture du Coran'}
             </span>
 
             <span style={styles.recitant}>
@@ -664,12 +930,11 @@ export function LecteurAudioProvider({ children }) {
 }
 
 // ======================================================
-// 17. DESIGN DU MINI-LECTEUR : IDENTITÉ WIRD OUNA
+// 18. DESIGN DU MINI-LECTEUR : IDENTITÉ WIRD OUNA
 // ======================================================
 
 const styles = {
 
-  // Fond vert émeraude lumineux du mini-lecteur.
   lecteur: {
     position: 'fixed',
     left: '12px',
@@ -712,7 +977,6 @@ const styles = {
     WebkitBackdropFilter: 'blur(18px)'
   },
 
-  // Photo du récitant.
   boutonRetourSourate: {
     width: '42px',
     height: '42px',
@@ -745,7 +1009,6 @@ const styles = {
     fontWeight: 'bold'
   },
 
-  // Zone des informations.
   informations: {
     minWidth: 0,
 
@@ -793,7 +1056,6 @@ const styles = {
     fontSize: '9px'
   },
 
-  // Commandes du lecteur.
   commandes: {
     display: 'flex',
     alignItems: 'center',
@@ -857,7 +1119,6 @@ const styles = {
     cursor: 'pointer'
   },
 
-  // Barre de progression.
   zoneProgression: {
     gridColumn: '1 / -1',
 

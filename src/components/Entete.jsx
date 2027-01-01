@@ -1,10 +1,10 @@
-
+ 
 import { Link } from 'react-router-dom'
 
 // ======================================================
 // EN-TÊTE GLOBAL DE WIRDOUNA
-// Arche dorée, livre ouvert, mosquée lumineuse.
-// Cet en-tête est utilisé sur toutes les pages.
+// Arche dorée et logo horizontal.
+// La décoration de la mosquée a été supprimée.
 // ======================================================
 
 function Entete({ retour = '/accueil', onBack }) {
@@ -21,9 +21,10 @@ function Entete({ retour = '/accueil', onBack }) {
           top: 0;
           left: 0;
           width: 100%;
-          height: 205px;
+          height: 125px;
           flex-shrink: 0;
           box-sizing: border-box;
+
           display: flex;
           justify-content: center;
           align-items: flex-start;
@@ -31,8 +32,8 @@ function Entete({ retour = '/accueil', onBack }) {
           background: linear-gradient(
             180deg,
             rgba(2, 19, 11, 0.98),
-            rgba(3, 27, 16, 0.92),
-            rgba(3, 27, 16, 0.40),
+            rgba(3, 27, 16, 0.88),
+            rgba(3, 27, 16, 0.35),
             transparent
           );
 
@@ -46,15 +47,15 @@ function Entete({ retour = '/accueil', onBack }) {
         }
 
         /* ==========================================
-           2. GRANDE ARCHE ARCHITECTURALE
+           2. ARCHE DORÉE
         ========================================== */
 
         .entete-cadre-svg {
           position: absolute;
-          top: 15px;
+          top: 8px;
           left: 0;
           width: 100%;
-          height: 170px;
+          height: 110px;
           overflow: visible;
           pointer-events: none;
         }
@@ -71,7 +72,7 @@ function Entete({ retour = '/accueil', onBack }) {
 
         .entete-logo-cadre {
           position: absolute;
-          top: 17px;
+          top: 15px;
           left: 50%;
           transform: translateX(-50%);
 
@@ -104,6 +105,7 @@ function Entete({ retour = '/accueil', onBack }) {
         }
 
         /* Livre ouvert */
+
         .entete-livre {
           width: 43px;
           height: 43px;
@@ -115,6 +117,7 @@ function Entete({ retour = '/accueil', onBack }) {
         }
 
         /* Nom Wirdouna */
+
         .entete-nom {
           color: #E7C779;
           font-family: Georgia, serif;
@@ -128,46 +131,7 @@ function Entete({ retour = '/accueil', onBack }) {
         }
 
         /* ==========================================
-           4. MOSQUÉE DORÉE ET LUMINEUSE
-        ========================================== */
-
-        .entete-mosquee {
-          position: absolute;
-          top: 88px;
-          left: 50%;
-          transform: translateX(-50%);
-
-          width: 190px;
-          height: 92px;
-
-          overflow: visible;
-          pointer-events: none;
-
-          filter:
-            drop-shadow(0 0 5px rgba(238,194,94,0.45))
-            drop-shadow(0 0 15px rgba(214,182,109,0.22));
-
-          z-index: 2;
-        }
-
-        /* La lumière de la mosquée respire doucement. */
-        .entete-mosquee-lueur {
-          animation: enteteMosqueeRespire 4s ease-in-out infinite;
-          transform-origin: center;
-        }
-
-        @keyframes enteteMosqueeRespire {
-          0%, 100% {
-            opacity: 0.70;
-          }
-
-          50% {
-            opacity: 1;
-          }
-        }
-
-        /* ==========================================
-           5. BOUTONS RETOUR ET PARAMÈTRES
+           4. BOUTONS RETOUR ET PARAMÈTRES
         ========================================== */
 
         .entete-bouton {
@@ -232,41 +196,39 @@ function Entete({ retour = '/accueil', onBack }) {
         }
 
         /* ==========================================
-           6. ESPACE SOUS L'EN-TÊTE
-           Le contenu des pages commence plus bas.
+           5. ESPACE SOUS L'EN-TÊTE
         ========================================== */
 
         .app-pages.avec-entete-global {
-          padding-top: 205px !important;
+          padding-top: 125px !important;
           box-sizing: border-box;
         }
 
         /* Cacher les anciens en-têtes des pages. */
+
         .app-pages.avec-entete-global .entete-wirdouna {
           display: none !important;
         }
 
-        /* Cacher l'ancien en-tête personnalisé
-           de la page Accueil. */
         .app-pages.avec-entete-global > main > header {
           display: none !important;
         }
 
         /* ==========================================
-           7. ADAPTATION AUX PETITS TÉLÉPHONES
+           6. ADAPTATION AUX PETITS TÉLÉPHONES
         ========================================== */
 
         @media (max-width: 420px) {
 
           .entete-wirdouna {
-            height: 190px;
+            height: 115px;
           }
 
           .entete-logo-cadre {
             top: 17px;
             width: 55%;
-            min-width: 175px;
-            height: 68px;
+            min-width: 165px;
+            height: 65px;
             gap: 7px;
           }
 
@@ -282,7 +244,7 @@ function Entete({ retour = '/accueil', onBack }) {
           .entete-bouton {
             width: 39px;
             height: 39px;
-            top: 25px;
+            top: 29px;
           }
 
           .entete-bouton svg {
@@ -299,30 +261,20 @@ function Entete({ retour = '/accueil', onBack }) {
           }
 
           .entete-cadre-svg {
-            top: 15px;
-            height: 170px;
-          }
-
-          .entete-mosquee {
-            top: 82px;
-            width: 165px;
-            height: 86px;
+            top: 8px;
+            height: 105px;
           }
 
           .app-pages.avec-entete-global {
-            padding-top: 190px !important;
+            padding-top: 115px !important;
           }
         }
 
         /* ==========================================
-           8. RESPECTER LES PRÉFÉRENCES DE MOUVEMENT
+           7. RESPECTER LES PRÉFÉRENCES DE MOUVEMENT
         ========================================== */
 
         @media (prefers-reduced-motion: reduce) {
-          .entete-mosquee-lueur {
-            animation: none;
-          }
-
           .entete-bouton {
             transition: none;
           }
@@ -330,15 +282,11 @@ function Entete({ retour = '/accueil', onBack }) {
 
       `}</style>
 
-      {/* ==================================================
-          CONTENEUR DE L'EN-TÊTE
-      ================================================== */}
+      {/* CONTENEUR DE L'EN-TÊTE */}
 
       <header className="entete-wirdouna">
 
-        {/* ==============================================
-            GRANDE ARCHE DORÉE
-        ============================================== */}
+        {/* GRANDE ARCHE DORÉE */}
 
         <svg
           className="entete-cadre-svg entete-arche-lumiere"
@@ -347,7 +295,6 @@ function Entete({ retour = '/accueil', onBack }) {
           aria-hidden="true"
         >
 
-          {/* Contour principal */}
           <path
             d="
               M 0 170
@@ -368,7 +315,6 @@ function Entete({ retour = '/accueil', onBack }) {
             strokeWidth="2"
           />
 
-          {/* Reflet intérieur */}
           <path
             d="
               M 0 174
@@ -391,9 +337,7 @@ function Entete({ retour = '/accueil', onBack }) {
 
         </svg>
 
-        {/* ==============================================
-            BOUTON RETOUR
-        ============================================== */}
+        {/* BOUTON RETOUR */}
 
         {onBack ? (
           <button
@@ -422,13 +366,10 @@ function Entete({ retour = '/accueil', onBack }) {
           </Link>
         )}
 
-        {/* ==============================================
-            LOGO WIRDOUNA
-        ============================================== */}
+        {/* LOGO WIRDOUNA */}
 
         <div className="entete-logo-cadre">
 
-          {/* Livre ouvert */}
           <svg
             className="entete-livre"
             viewBox="0 0 48 48"
@@ -476,188 +417,7 @@ function Entete({ retour = '/accueil', onBack }) {
 
         </div>
 
-        {/* ==============================================
-            PETITE MOSQUÉE DORÉE
-        ============================================== */}
-
-        <svg
-          className="entete-mosquee"
-          viewBox="0 0 220 110"
-          aria-hidden="true"
-        >
-
-          <defs>
-
-            {/* Dégradé doré */}
-            <linearGradient
-              id="mosqueeOr"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="1"
-            >
-              <stop offset="0%" stopColor="#FFF0B4" />
-              <stop offset="45%" stopColor="#E7C36B" />
-              <stop offset="100%" stopColor="#A77B2D" />
-            </linearGradient>
-
-            {/* Halo lumineux */}
-            <radialGradient id="mosqueeLueur">
-              <stop
-                offset="0%"
-                stopColor="#F7D879"
-                stopOpacity="0.65"
-              />
-
-              <stop
-                offset="100%"
-                stopColor="#F7D879"
-                stopOpacity="0"
-              />
-            </radialGradient>
-
-          </defs>
-
-          {/* Lumière autour de la mosquée */}
-          <ellipse
-            className="entete-mosquee-lueur"
-            cx="110"
-            cy="70"
-            rx="85"
-            ry="37"
-            fill="url(#mosqueeLueur)"
-          />
-
-          {/* Ligne de base */}
-          <path
-            d="M18 96 Q110 84 202 96"
-            fill="none"
-            stroke="#CBA653"
-            strokeWidth="1.5"
-          />
-
-          {/* Minaret gauche */}
-          <path
-            d="
-              M42 92
-              L42 52
-              L47 45
-              L52 52
-              L52 92
-              Z
-            "
-            fill="url(#mosqueeOr)"
-          />
-
-          <path
-            d="M39 52 L55 52 L47 40 Z"
-            fill="url(#mosqueeOr)"
-          />
-
-          <path
-            d="M44 43 L47 34 L50 43"
-            fill="url(#mosqueeOr)"
-          />
-
-          {/* Minaret droit */}
-          <path
-            d="
-              M168 92
-              L168 52
-              L173 45
-              L178 52
-              L178 92
-              Z
-            "
-            fill="url(#mosqueeOr)"
-          />
-
-          <path
-            d="M165 52 L181 52 L173 40 Z"
-            fill="url(#mosqueeOr)"
-          />
-
-          <path
-            d="M170 43 L173 34 L176 43"
-            fill="url(#mosqueeOr)"
-          />
-
-          {/* Corps de la mosquée */}
-          <path
-            d="
-              M62 94
-              L62 72
-              Q62 66 69 63
-              Q80 55 85 51
-              Q94 42 110 39
-              Q126 42 135 51
-              Q140 55 151 63
-              Q158 66 158 72
-              L158 94
-              Z
-            "
-            fill="url(#mosqueeOr)"
-          />
-
-          {/* Dôme central */}
-          <path
-            d="
-              M78 60
-              Q78 29 110 19
-              Q142 29 142 60
-              Z
-            "
-            fill="url(#mosqueeOr)"
-          />
-
-          {/* Croissant au sommet */}
-          <path
-            d="
-              M110 6
-              C100 10 101 25 112 27
-              C105 29 97 23 98 15
-              C99 8 105 4 110 6
-              Z
-            "
-            fill="#F5D982"
-          />
-
-          {/* Porte centrale */}
-          <path
-            d="
-              M100 94
-              L100 78
-              Q110 65 120 78
-              L120 94
-              Z
-            "
-            fill="#173522"
-            stroke="#CBA653"
-            strokeWidth="1"
-          />
-
-          {/* Fenêtre gauche */}
-          <path
-            d="M77 73 Q83 64 89 73 L89 83 L77 83 Z"
-            fill="#183522"
-          />
-
-          {/* Fenêtre droite */}
-          <path
-            d="M131 73 Q137 64 143 73 L143 83 L131 83 Z"
-            fill="#183522"
-          />
-
-          {/* Petites étoiles dorées */}
-          <circle cx="28" cy="29" r="1.8" fill="#F4D889" />
-          <circle cx="190" cy="29" r="1.8" fill="#F4D889" />
-          <circle cx="110" cy="2" r="1.5" fill="#F4D889" />
-
-        </svg>
-
-        {/* ==============================================
-            BOUTON PARAMÈTRES
-        ============================================== */}
+        {/* BOUTON PARAMÈTRES */}
 
         <Link
           to="/parametres"
@@ -665,6 +425,7 @@ function Entete({ retour = '/accueil', onBack }) {
           aria-label="Paramètres"
           title="Paramètres"
         >
+
           <svg viewBox="0 0 24 24">
 
             <circle
@@ -702,6 +463,7 @@ function Entete({ retour = '/accueil', onBack }) {
             " />
 
           </svg>
+
         </Link>
 
       </header>

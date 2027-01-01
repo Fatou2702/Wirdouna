@@ -150,9 +150,9 @@ function Accueil() {
     },
     {
       icon: '📅',
-      titre: 'Mon planning',
-      description: 'Mon programme',
-      lien: '/objectif',
+      titre: 'Calendrier islamique',
+      description: 'Dates importantes et rappels islamiques',
+      lien: '/calendrier',
     },
     {
       icon: '♡',

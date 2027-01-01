@@ -1,4 +1,4 @@
-
+ 
 import { useEffect } from 'react'
 
 import {
@@ -27,6 +27,9 @@ import Favoris from './pages/Favoris'
 import Parametres from './pages/Parametres'
 import Historique from './pages/Historique'
 
+// Nouvelle page du calendrier islamique.
+import Calendrier from './pages/Calendrier'
+
 // ======================================================
 // IMPORTATION DES COMPOSANTS
 // ======================================================
@@ -47,7 +50,6 @@ import {
 
 // CSS général.
 import './App.css'
-
 
 // ======================================================
 // 1. SUIVI DE L'ACTIVITÉ
@@ -149,7 +151,6 @@ function SuiviActivite() {
   return null
 }
 
-
 // ======================================================
 // 2. EN-TÊTE GLOBAL
 // ======================================================
@@ -159,22 +160,17 @@ function EnteteApplication() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // La couverture conserve son propre écran.
   if (location.pathname === '/') {
     return null
   }
 
-  // Revenir réellement à la page précédente.
   function retournerEnArriere() {
 
-    // Si l'application vient juste d'être ouverte
-    // sur une page, revenir à l'accueil.
     if (location.key === 'default') {
       navigate('/accueil')
       return
     }
 
-    // Sinon, utiliser l'historique du navigateur.
     navigate(-1)
   }
 
@@ -182,7 +178,6 @@ function EnteteApplication() {
     <Entete onBack={retournerEnArriere} />
   )
 }
-
 
 // ======================================================
 // 3. NAVIGATION DU BAS
@@ -198,7 +193,6 @@ function NavigationApplication() {
 
   return <NavigationBas />
 }
-
 
 // ======================================================
 // 4. DÉCOR PERMANENT DE WIRDOUNA
@@ -232,7 +226,6 @@ function FondWirdouna() {
     </div>
   )
 }
-
 
 // ======================================================
 // 5. ROUTES DE L'APPLICATION
@@ -273,10 +266,15 @@ function PagesApplication() {
 
       <Route path="/historique" element={<Historique />} />
 
+      {/* Nouvelle page du calendrier islamique */}
+      <Route
+        path="/calendrier"
+        element={<Calendrier />}
+      />
+
     </Routes>
   )
 }
-
 
 // ======================================================
 // 6. CONTENEUR DES PAGES
@@ -300,7 +298,6 @@ function ConteneurPages() {
     </div>
   )
 }
-
 
 // ======================================================
 // 7. APPLICATION PRINCIPALE
